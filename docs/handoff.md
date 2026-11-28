@@ -227,3 +227,19 @@ the frozen threshold. Completion order, coverage gaps, and selected span
 IDs are recorded under `.local/p07-retrieval/`. These are controlled-vector
 checks. No provider-backed accuracy, official holdout score, or measured
 Neurons are claimed. Live embedding acceptance remains deferred to P12.
+
+## P08 lightweight routing
+
+The local route separates its versioned instructions from PR and source
+evidence. Citations and requested reads must resolve against the original
+authorized corpus. The adapter allows one schema retry. Format-only work
+uses no model calls. A conflict can close the lightweight route when the
+proposal agrees with a separately verified contradiction and cites both
+sides. The local Boolean control derives the reversal directly from
+frozen base and head ASTs. An unverified claim or omission stays open
+for investigation, with the original evidence and remaining budget.
+
+T05, T37, and T24 development controls exercise opposite behavior,
+unverified omissions, and foreign citations. The live model's routing
+quality and metered use remain unmeasured. The hosted worker still needs
+the orchestration adapter before it can run this path from a real webhook.

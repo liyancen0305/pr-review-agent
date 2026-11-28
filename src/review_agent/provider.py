@@ -86,7 +86,7 @@ class Adapter:
             if not receipt.get("source") or receipt.get("competing_traffic") is not False:
                 raise Blocked("budget receipt needs source and exclusive pilot window")
 
-    def call(self, role, payload, double=None):
+    def call(self, role, payload, double=None, *, validator=None):
         # Conservative per-call bounds; unknown metering remains reserved.
         for attempt in range(2):
             # Conservative byte-token upper estimate plus output cap, rounded up.
@@ -150,6 +150,8 @@ class Adapter:
                     if role != "embed":
                         response = json.loads(response["response"])
                 result = validate(role, response, len(payload.get("text", [None])))
+                if validator is not None:
+                    validator(result)
                 record.update(status="success", schema_valid=True, output_digest=digest(result))
                 if self.mode == "dev":
                     self.reserved -= bound
