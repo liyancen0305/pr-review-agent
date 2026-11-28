@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 
-def restrict(work, python_prefix):
+def restrict(work, python_prefix, snapshot=None):
     libc = ctypes.CDLL(None, use_errno=True)
     # Landlock syscall numbers on supported Linux x86_64/aarch64 platforms.
     if os.uname().machine not in {"x86_64", "aarch64"}:
@@ -42,6 +42,8 @@ def restrict(work, python_prefix):
         ("/dev/urandom", 1 << 2),
         ("/etc/ld.so.cache", 1 << 2),
     ]
+    if snapshot is not None:
+        paths.append((snapshot, readonly))
     for path, rights in paths:
         if not Path(path).exists():
             continue
@@ -107,7 +109,14 @@ if __name__ == "__main__":
         PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
         PYTHONDONTWRITEBYTECODE="1",
     )
-    restrict(work, sys.prefix)
+    snapshot = None
+    if target[0] == "--readonly":
+        snapshot = str(Path(sys.argv[3]).resolve())
+        target = sys.argv[4:]
+    restrict(work, sys.prefix, snapshot)
+    sys.dont_write_bytecode = True
+    if snapshot is not None:
+        sys.path.insert(0, snapshot)
     sys.path.insert(0, work)
     if target[0] == "--probe":
         import socket

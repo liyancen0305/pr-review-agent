@@ -63,6 +63,31 @@ cohort from 2/3 to 3/3. See `traces/p03-repair/metrics-comparison.md`; both coho
 and the baseline reconstruction patch are preserved. The three fresh cases remain
 regressions. State event exports are in `traces/p03-local/`.
 
-P04 next: independent CI matching, signed receipts and a protected container runner.
-The local host still denies user/network namespaces and has no Docker executable.
-A required real container execution must not be replaced with a simulated pass.
+## P04 local development handoff
+
+`make check STAGE=P04`, `make case CASE=T15 MODE=dev`, and
+`make case CASE=T25 MODE=dev` exercise the local evidence path. The P04 stage
+check writes signed development receipts and subprocess logs under
+`.local/p04-*/`. The controller compares the same test on separately staged
+head and candidate fixtures, rereads the stored budget, and verifies the
+receipts before returning a result. Development receipts carry no publication
+permission. The signing key is generated in the controller for each local
+comparison and retained in memory for that comparison.
+
+The local substitution uses Linux Landlock and seccomp subprocesses with
+read-only staged files, a writable scratch directory, and bounded execution.
+The state suite uses local SQLite. The protected Docker runner and independent
+production CI workflow remain unverified. `make runner-preflight` checks
+Docker readiness separately. The previous Docker blocker is recorded under
+`traces/p04-blocked/`.
+
+**BLOCKED-deferred-to-P12** applies to live Cloudflare acceptance from this
+workspace. P06 owns Cloudflare configuration. The owner verified the account
+and smoke-tested the configured Workers AI models externally on 2026-11-28:
+
+- `@cf/ibm-granite/granite-4.0-h-micro` used approximately 0.002 neurons per token.
+- `@cf/qwen/qwen2.5-coder-32b-instruct` used approximately 0.06 neurons per token.
+- `@cf/baai/bge-m3` returned 1024-dimensional embeddings.
+
+These measurements come from the owner. Credentials stay in the owner's
+environment.

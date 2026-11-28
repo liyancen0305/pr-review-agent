@@ -14,3 +14,5 @@ check:
 	PYTHONPATH=src $(PYTHON) tools/check.py --stage $(STAGE)
 case:
 	PYTHONPATH=src $(PYTHON) tools/check.py --case $(CASE) --mode $(MODE)
+runner-preflight:
+	$(PYTHON) tools/runner_preflight.py

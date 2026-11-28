@@ -1,0 +1,10 @@
+{
+  "gate": "P04 protected container execution",
+  "status": "blocked",
+  "observation_source": "real_local_environment",
+  "checks": [],
+  "blockers": [
+    "Docker executable is unavailable; no protected container run can start",
+    "RUNNER_IMAGE must identify a built and reviewed image by immutable sha256 digest"
+  ]
+}

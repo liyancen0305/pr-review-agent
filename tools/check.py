@@ -105,10 +105,26 @@ def main():
                     ]
                 )
             print("Development component checks only; later-stage/live acceptance remains pending.")
+        elif args.case in {"T15", "T25"}:
+            selection = {
+                "T15": "four_ci_attribution_histories or real_local_comparison",
+                "T25": "forged_pass or missing_or_non_business or run_id or real_local_comparison",
+            }[args.case]
+            run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    "-q",
+                    "tests/unit/test_evidence.py",
+                    "-k",
+                    selection,
+                ]
+            )
         else:
             raise SystemExit("BLOCKED: this case's complete stage implementation is pending")
         return
-    if args.stage not in {"P01", "P02", "P03"}:
+    if args.stage not in {"P01", "P02", "P03", "P04"}:
         raise SystemExit(
             "BLOCKED: required stage checks not implemented; zero-item success forbidden"
         )
@@ -122,9 +138,18 @@ def main():
     run([sys.executable, "-m", "pytest", "-q", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "check", "src", "tools", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "format", "--check", "src", "tools", "tests/unit"])
-    if args.stage in {"P02", "P03"}:
+    if args.stage in {"P02", "P03", "P04"}:
         run(["node_modules/.bin/tsc"])
         run(["node", "--import", "tsx", "--test", "tests/worker/intake.test.ts"])
+    if args.stage == "P04":
+        run(
+            [
+                sys.executable,
+                "-m",
+                "review_agent.local_evidence",
+                str(ROOT / ".local" / ("p04-" + uuid.uuid4().hex)),
+            ]
+        )
 
 
 if __name__ == "__main__":
@@ -132,6 +157,14 @@ if __name__ == "__main__":
     try:
         main()
         status = "passed"
+    except subprocess.CalledProcessError as exc:
+        status = (
+            "blocked"
+            if "tools/runner_preflight.py" in exc.cmd and exc.returncode == 2
+            else "failed"
+        )
+        print(f"Required stage check {status}: {' '.join(exc.cmd)}", file=sys.stderr)
+        raise SystemExit(exc.returncode) from None
     finally:
         record = {
             "invocation": sys.argv[1:],
