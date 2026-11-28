@@ -1,0 +1,107 @@
+# PR Review + Small-Fix Agent — Agentware Track 5
+
+A Python/Ruff/pytest PR-review agent under development. The intended trigger is a
+signed GitHub pull-request event. The author receives evidence, runnable tests,
+and proposed source fixes; automated branch writes are restricted to independently
+verified formatting. Semantic patches and tests remain author-applied.
+
+**Current status: P01 local pilot.** This is not yet a deployed review bot. The
+keyless pilot uses a labeled model double and real Linux subprocesses. Live model
+judgment, Neurons, deployment, PR effects, and formal acceptance are unmeasured.
+
+## Try the local pilot
+
+Requires Linux with Landlock ABI ≥3, libseccomp, Python 3.12 and Git. Tested tool
+pins: pytest 8.3.4, Ruff 0.9.10. Dependency installation needs internet access;
+the fixture subprocess has no network or credential access.
+
+```sh
+git clone https://github.com/liyancen0305/pr-review-agent.git
+cd pr-review-agent
+make setup
+make demo
+make check STAGE=P01
+```
+
+`make demo` prints a JSON trace path. A successful record contains four real test
+receipts: existing create tests pass, the new update test fails on the original
+code, the identical test passes on the candidate, and affected regressions pass.
+The controller independently reads the persisted record after each execution.
+These are development-fixture outcomes, not model-quality scores. Cold public
+clone setup timing is pending release acceptance.
+
+```sh
+make preflight MODE=dev SCENARIO=malformed
+make preflight MODE=dev SCENARIO=timeout
+make preflight MODE=dev SCENARIO=retry
+make preflight MODE=dev SCENARIO=budget
+make preflight MODE=live
+```
+
+Malformed, timeout and budget controls intentionally return exit 2 with a partial
+record. Missing live configuration also returns exit 2 and names only variable
+names. See [.env.example](.env.example). Credentials belong in operator environment
+variables; they never enter fixture subprocesses. Live mode additionally requires
+an operator-supplied current UTC budget receipt (`utc_date`, `source`,
+`remaining_free_neurons`, `competing_traffic: false`) and confirmed Free plan.
+The pilot uses a provisional 500-Neuron reservation, leaves 1,000 for core/demo
+work, and retains unknown usage as reserved. Actual usage is explicitly unmeasured
+unless backed by provider observations. The cash ceiling is $0; paid overage is
+not authorized. Account verification and measured calibration remain pending.
+
+Model IDs and REST schemas follow Cloudflare's official documentation:
+[Granite](https://developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/),
+[Qwen Coder](https://developers.cloudflare.com/workers-ai/models/qwen2.5-coder-32b-instruct/),
+[BGE M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/).
+Cloudflare's [pricing documentation](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+describes the Free plan quota; this repository has no measured account usage yet.
+
+## Intended workflow and trust boundaries
+
+These diagrams describe the target architecture; only the local P01 pilot is
+implemented at this revision. Later stage gates must verify each component.
+
+```mermaid
+flowchart LR
+  PR[Signed PR event] --> Snapshot[Frozen code and requirements]
+  Snapshot --> Static[Static and trusted CI checks]
+  Static --> Format[Verified formatting route]
+  Static --> Light[Lightweight triage]
+  Light --> Deep[Bounded investigation]
+  Deep --> Runner[Independent test receipts]
+  Runner --> Result[Findings and author artifacts]
+  Format --> Gate[Replay and write permit]
+  Result --> Gate
+  Gate --> Delivery[Current PR or historical result]
+```
+
+```mermaid
+flowchart TD
+  Worker[Worker receiver] --> D1[D1 versions and audit]
+  D1 --> Queue[Queue wakeups]
+  Queue --> Gateway[Trusted tool gateway]
+  Gateway --> Models[Models propose only]
+  Gateway --> Runner[Protected runner signs receipts]
+  Runner --> Validator[Independent validator grants permits]
+  Validator --> Writer[Sole GitHub writer sends]
+  Operator[Authenticated operator] --> Stop[Stop epoch controller]
+  Stop --> Gateway
+  Stop --> Writer
+  D1 --> Seal[Sealed evidence]
+  Seal --> Grader[Offline evaluator grades]
+```
+
+## Evidence and delivery status
+
+- Public app, example PR, deployed revision, format commit and video: pending.
+- Protected container runner: pending; host denies user/network namespace setup.
+- Local P01 runner uses Landlock filesystem rules and seccomp network denial.
+  It is not a substitute for formal protected-runner evidence.
+- Official Trap Pack inputs, held-out data and official answers: not supplied.
+- [Stage handoff](docs/handoff.md), [agent scope](AGENT.md), [safety](SAFETY.md),
+  [configuration](.agentware.toml), [license](LICENSE), [traces](traces/),
+  [Trap Pack status](tests/trap-pack/RESULTS.md).
+
+The exact developer playbook lives at `docs/implementation-prompts.md`. It and
+this judge-facing README must never be indexed or sent to a runtime model.
+Public deployment and recording must be verified before claiming release readiness.

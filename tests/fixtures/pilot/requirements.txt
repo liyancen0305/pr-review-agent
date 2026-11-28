@@ -1,0 +1,2 @@
+Create and update must reject a negative budget with ValueError before writing.
+An unsuccessful update must preserve the previously stored budget.

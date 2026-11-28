@@ -1,0 +1,2 @@
+# Unified-diff artifacts contain context-marker spaces; preserve executed bytes.
+*.patch -whitespace

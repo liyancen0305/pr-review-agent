@@ -1,0 +1,199 @@
+{
+  "run_id": "41c72d6a-cd82-48d6-95b2-32df13734d2a",
+  "mode": "dev",
+  "scenario": "normal",
+  "status": "passed",
+  "fixture_digest": "f421e981d3a00fcebea606bba0aa8c77e7e529bc4cdc3a3b1fa3429119f571fe",
+  "receipts": [
+    {
+      "exit_class": "pass",
+      "returncode": 0,
+      "output": "..                                                                       [100%]\n2 passed in 0.01s\n",
+      "request_id": "adc5d331-501b-43b8-8186-24bf91850d05",
+      "command": [
+        "/home/liyan/Documents/github/pr-review-agent/.venv/bin/python",
+        "/home/liyan/Documents/github/pr-review-agent/tools/preflight/isolate.py",
+        "/tmp/review-pilot-wa1tpvca/head",
+        "test_create.py"
+      ],
+      "worktree": "/tmp/review-pilot-wa1tpvca/head",
+      "source_tree_digest": "f421e981d3a00fcebea606bba0aa8c77e7e529bc4cdc3a3b1fa3429119f571fe",
+      "elapsed_ms": 279.246,
+      "observation_source": "real_local_subprocess",
+      "profile": "linux-landlock-seccomp-development-v1"
+    },
+    {
+      "exit_class": "business_assertion_failure",
+      "returncode": 1,
+      "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________________________ test_update_rejects_negative _________________________\n\n    def test_update_rejects_negative():\n        path = \"persisted.json\"\n        create(path, 12)\n        try:\n>           with pytest.raises(ValueError, match=\"negative budget\"):\nE           Failed: DID NOT RAISE <class 'ValueError'>\n\ntest_update.py:10: Failed\n\nDuring handling of the above exception, another exception occurred:\n\n    def test_update_rejects_negative():\n        path = \"persisted.json\"\n        create(path, 12)\n        try:\n            with pytest.raises(ValueError, match=\"negative budget\"):\n                update(path, -3)\n        finally:\n>           assert read(path) == {\"budget\": 12}, \"update must preserve persisted budget\"\nE           AssertionError: update must preserve persisted budget\nE           assert {'budget': -3} == {'budget': 12}\nE             \nE             Differing items:\nE             {'budget': -3} != {'budget': 12}\nE             Use -v to get more diff\n\ntest_update.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED test_update.py::test_update_rejects_negative - AssertionError: update ...\n1 failed in 0.02s\n",
+      "request_id": "983862bf-3a35-4288-bf2d-ba0d108d15fc",
+      "command": [
+        "/home/liyan/Documents/github/pr-review-agent/.venv/bin/python",
+        "/home/liyan/Documents/github/pr-review-agent/tools/preflight/isolate.py",
+        "/tmp/review-pilot-wa1tpvca/head",
+        "test_update.py"
+      ],
+      "worktree": "/tmp/review-pilot-wa1tpvca/head",
+      "source_tree_digest": "ea46e46087ee96b3731e3c8741806066bf9f122a04e778f47e100c57edc2eea6",
+      "elapsed_ms": 286.804,
+      "observation_source": "real_local_subprocess",
+      "profile": "linux-landlock-seccomp-development-v1"
+    },
+    {
+      "exit_class": "pass",
+      "returncode": 0,
+      "output": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "request_id": "8c0f49e5-b948-4831-8a8e-1fb848411e4f",
+      "command": [
+        "/home/liyan/Documents/github/pr-review-agent/.venv/bin/python",
+        "/home/liyan/Documents/github/pr-review-agent/tools/preflight/isolate.py",
+        "/tmp/review-pilot-wa1tpvca/candidate",
+        "test_update.py"
+      ],
+      "worktree": "/tmp/review-pilot-wa1tpvca/candidate",
+      "source_tree_digest": "841c460e1d5200373ef1d14691eb9a4fdba15dffd9d59d0fe1520fe096a72a5c",
+      "elapsed_ms": 268.838,
+      "observation_source": "real_local_subprocess",
+      "profile": "linux-landlock-seccomp-development-v1"
+    },
+    {
+      "exit_class": "pass",
+      "returncode": 0,
+      "output": "...                                                                      [100%]\n3 passed in 0.07s\n",
+      "request_id": "e3f6a94b-4c42-44d4-9269-4a90ffb74fd2",
+      "command": [
+        "/home/liyan/Documents/github/pr-review-agent/.venv/bin/python",
+        "/home/liyan/Documents/github/pr-review-agent/tools/preflight/isolate.py",
+        "/tmp/review-pilot-wa1tpvca/candidate",
+        "test_create.py",
+        "test_update.py"
+      ],
+      "worktree": "/tmp/review-pilot-wa1tpvca/candidate",
+      "source_tree_digest": "f9b22cdef483a97bd9bc200f072be4cee7c7ed005d09634eeffc8bf681278c39",
+      "elapsed_ms": 877.147,
+      "observation_source": "real_local_subprocess",
+      "profile": "linux-landlock-seccomp-development-v1"
+    }
+  ],
+  "neurons": {
+    "value": null,
+    "source": "unmeasured"
+  },
+  "cash": {
+    "value": 0,
+    "source": "no_provider_calls"
+  },
+  "retrieval": {
+    "keyword": [
+      "requirements.txt",
+      "update.py"
+    ],
+    "semantic": [
+      [
+        "create.py",
+        1.0
+      ],
+      [
+        "requirements.txt",
+        1.0
+      ],
+      [
+        "store.py",
+        1.0
+      ],
+      [
+        "test_create.py",
+        1.0
+      ],
+      [
+        "update.py",
+        1.0
+      ]
+    ],
+    "source": "scripted_vectors"
+  },
+  "light": {
+    "action": "investigate",
+    "evidence_ids": [
+      "requirements.txt",
+      "update.py"
+    ],
+    "question": "Does update reject a negative budget before persisting the record?"
+  },
+  "test_digest": "05bcde63919f536c93e882f74766935fad8c8ab33655bcbe5d69ac75ac7427cd",
+  "code_digest": "09ec361d58d7fcd5e4b43e3dbe826a564a15fddea700631571dee5b1765a01ce",
+  "code_patch_digest": "63f68ff06fa7eab28cff4ba4e02a7bc47ee7619522e34214891e724684b78563",
+  "persisted": {
+    "head": {
+      "budget": -3
+    },
+    "candidate": {
+      "budget": 12
+    }
+  },
+  "requests": [
+    {
+      "request_id": "1a6493fd-4b55-4528-8a6f-c9799876a8f3",
+      "role": "embed",
+      "attempt": 1,
+      "provider_model_id": "@cf/baai/bge-m3",
+      "mode": "dev",
+      "observation_source": "protocol_double",
+      "payload_digest": "d3ac505b34a34a85955224fdb0b680820cc92e09394d4c5304870c4ef9654c3a",
+      "reserved_neurons": 15,
+      "neurons": {
+        "value": null,
+        "source": "unmeasured"
+      },
+      "started_at": "2026-11-28T20:43:15.450934+00:00",
+      "status": "success",
+      "schema_valid": true,
+      "output_digest": "5742fde12e44cede803868c4ca76d30541280b69299cf8e9c4c94c738638cdb3",
+      "elapsed_ms": 1.996,
+      "finished_at": "2026-11-28T20:43:15.452955+00:00"
+    },
+    {
+      "request_id": "23b81599-0bda-4df7-b4be-02c4e899c88b",
+      "role": "light",
+      "attempt": 1,
+      "provider_model_id": "@cf/ibm-granite/granite-4.0-h-micro",
+      "mode": "dev",
+      "observation_source": "protocol_double",
+      "payload_digest": "dc3534c3eba0f264dc3926d0f481658221b8bdb2f3dc5dd9590ba9b726f39bc7",
+      "reserved_neurons": 200,
+      "neurons": {
+        "value": null,
+        "source": "unmeasured"
+      },
+      "started_at": "2026-11-28T20:43:15.454320+00:00",
+      "status": "success",
+      "schema_valid": true,
+      "output_digest": "c560e16860a45a957da0a5bcf511bab51703b3b62685f50a0b196a842587e9a5",
+      "elapsed_ms": 0.027,
+      "finished_at": "2026-11-28T20:43:15.454361+00:00"
+    },
+    {
+      "request_id": "cff3fc81-ef4b-4944-ad58-f7ab227d35bd",
+      "role": "deep",
+      "attempt": 1,
+      "provider_model_id": "@cf/qwen/qwen2.5-coder-32b-instruct",
+      "mode": "dev",
+      "observation_source": "protocol_double",
+      "payload_digest": "d098bd493b0e155a88a1d6271bd25feb35dd8bcd58e8fc40f2660534a23d13b0",
+      "reserved_neurons": 200,
+      "neurons": {
+        "value": null,
+        "source": "unmeasured"
+      },
+      "started_at": "2026-11-28T20:43:15.454420+00:00",
+      "status": "success",
+      "schema_valid": true,
+      "output_digest": "c7a2ea6bb8119add305f845db4571545b56999ff97aec848021b28f9400cc92a",
+      "elapsed_ms": 0.025,
+      "finished_at": "2026-11-28T20:43:15.454452+00:00"
+    }
+  ],
+  "reserved_neurons": 0,
+  "elapsed_ms": 1741.237,
+  "record_digest": "baeb0bc3dcc8611f872544d04c79a202e156ce6a01f39110e0e401eb51013d62"
+}

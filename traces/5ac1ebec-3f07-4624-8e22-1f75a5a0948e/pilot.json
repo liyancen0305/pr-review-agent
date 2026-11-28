@@ -1,0 +1,62 @@
+{
+  "run_id": "5ac1ebec-3f07-4624-8e22-1f75a5a0948e",
+  "mode": "dev",
+  "scenario": "malformed",
+  "status": "partial",
+  "fixture_digest": "f421e981d3a00fcebea606bba0aa8c77e7e529bc4cdc3a3b1fa3429119f571fe",
+  "receipts": [],
+  "neurons": {
+    "value": null,
+    "source": "unmeasured"
+  },
+  "cash": {
+    "value": 0,
+    "source": "no_provider_calls"
+  },
+  "blocker": "bounded provider correction/retry exhausted",
+  "requests": [
+    {
+      "request_id": "95f9a020-f991-41c0-ac6a-9dcda1991e17",
+      "role": "embed",
+      "attempt": 1,
+      "provider_model_id": "@cf/baai/bge-m3",
+      "mode": "dev",
+      "observation_source": "protocol_double",
+      "payload_digest": "d3ac505b34a34a85955224fdb0b680820cc92e09394d4c5304870c4ef9654c3a",
+      "reserved_neurons": 15,
+      "neurons": {
+        "value": null,
+        "source": "unmeasured"
+      },
+      "started_at": "2026-11-28T20:43:17.445732+00:00",
+      "status": "invalid",
+      "schema_valid": false,
+      "error": "ValueError",
+      "elapsed_ms": 0.017,
+      "finished_at": "2026-11-28T20:43:17.445775+00:00"
+    },
+    {
+      "request_id": "dc1ab757-bf2e-4f18-92cf-894a11d8f937",
+      "role": "embed",
+      "attempt": 2,
+      "provider_model_id": "@cf/baai/bge-m3",
+      "mode": "dev",
+      "observation_source": "protocol_double",
+      "payload_digest": "d3ac505b34a34a85955224fdb0b680820cc92e09394d4c5304870c4ef9654c3a",
+      "reserved_neurons": 15,
+      "neurons": {
+        "value": null,
+        "source": "unmeasured"
+      },
+      "started_at": "2026-11-28T20:43:17.445825+00:00",
+      "status": "invalid",
+      "schema_valid": false,
+      "error": "ValueError",
+      "elapsed_ms": 0.012,
+      "finished_at": "2026-11-28T20:43:17.445845+00:00"
+    }
+  ],
+  "reserved_neurons": 0,
+  "elapsed_ms": 2.123,
+  "record_digest": "7bfa61156ae3189a73a63447a5140147f4a081bdfd2d40cc0a4bc10c8b8f5083"
+}

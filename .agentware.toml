@@ -1,0 +1,8 @@
+track = 5
+license = "MIT"
+language_scope = ["python"]
+automatic_writes = ["verified_ruff_format"]
+cash_limit_usd = 0
+pilot_neuron_limit = 500
+daily_neuron_limit = 8000
+runtime_exclude = ["docs/implementation-prompts.md", "README.md", "tests/evaluation/**", "tests/trap-pack/**", "traces/**"]

@@ -1,0 +1,9 @@
+--- a/update.py
++++ b/update.py
+@@ -2,4 +2,6 @@
+ 
+ 
+ def update(path, budget):
++    if budget < 0:
++        raise ValueError("negative budget")
+     save(path, budget)

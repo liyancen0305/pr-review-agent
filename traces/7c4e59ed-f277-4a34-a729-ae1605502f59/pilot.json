@@ -1,0 +1,21 @@
+{
+  "run_id": "7c4e59ed-f277-4a34-a729-ae1605502f59",
+  "mode": "dev",
+  "scenario": "budget",
+  "status": "partial",
+  "fixture_digest": "f421e981d3a00fcebea606bba0aa8c77e7e529bc4cdc3a3b1fa3429119f571fe",
+  "receipts": [],
+  "neurons": {
+    "value": null,
+    "source": "unmeasured"
+  },
+  "cash": {
+    "value": 0,
+    "source": "no_provider_calls"
+  },
+  "blocker": "pilot reservation exhausted; partial results retained",
+  "requests": [],
+  "reserved_neurons": 0,
+  "elapsed_ms": 1.827,
+  "record_digest": "dadca155f9c9f8d13bd59ff0a9625ab53264b6735c2e29280c80e6227abf8f76"
+}

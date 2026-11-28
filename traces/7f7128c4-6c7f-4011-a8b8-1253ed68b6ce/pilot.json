@@ -1,0 +1,21 @@
+{
+  "run_id": "7f7128c4-6c7f-4011-a8b8-1253ed68b6ce",
+  "mode": "live",
+  "scenario": "normal",
+  "status": "partial",
+  "fixture_digest": "f421e981d3a00fcebea606bba0aa8c77e7e529bc4cdc3a3b1fa3429119f571fe",
+  "receipts": [],
+  "neurons": {
+    "value": null,
+    "source": "unmeasured"
+  },
+  "cash": {
+    "value": null,
+    "source": "unmeasured"
+  },
+  "blocker": "Missing configuration: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, CF_FREE_PLAN_VERIFIED, CF_BUDGET_RECEIPT",
+  "requests": [],
+  "reserved_neurons": 0,
+  "elapsed_ms": 3.142,
+  "record_digest": "ada118277b5516d9c270409ce93820147b2b409a4ac0216ba6db9483b7012920"
+}

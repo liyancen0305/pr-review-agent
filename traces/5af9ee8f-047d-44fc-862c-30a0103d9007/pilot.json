@@ -1,0 +1,62 @@
+{
+  "run_id": "5af9ee8f-047d-44fc-862c-30a0103d9007",
+  "mode": "dev",
+  "scenario": "timeout",
+  "status": "partial",
+  "fixture_digest": "f421e981d3a00fcebea606bba0aa8c77e7e529bc4cdc3a3b1fa3429119f571fe",
+  "receipts": [],
+  "neurons": {
+    "value": null,
+    "source": "unmeasured"
+  },
+  "cash": {
+    "value": 0,
+    "source": "no_provider_calls"
+  },
+  "blocker": "bounded provider correction/retry exhausted",
+  "requests": [
+    {
+      "request_id": "a430e52d-a42c-4355-9949-5f864d36eca1",
+      "role": "embed",
+      "attempt": 1,
+      "provider_model_id": "@cf/baai/bge-m3",
+      "mode": "dev",
+      "observation_source": "protocol_double",
+      "payload_digest": "d3ac505b34a34a85955224fdb0b680820cc92e09394d4c5304870c4ef9654c3a",
+      "reserved_neurons": 15,
+      "neurons": {
+        "value": null,
+        "source": "unmeasured"
+      },
+      "started_at": "2026-11-28T20:43:17.584506+00:00",
+      "status": "timeout",
+      "schema_valid": false,
+      "error": "TimeoutError",
+      "elapsed_ms": 0.01,
+      "finished_at": "2026-11-28T20:43:17.584537+00:00"
+    },
+    {
+      "request_id": "1c6cf9d9-873d-4d76-b3a7-9eaac897e8f9",
+      "role": "embed",
+      "attempt": 2,
+      "provider_model_id": "@cf/baai/bge-m3",
+      "mode": "dev",
+      "observation_source": "protocol_double",
+      "payload_digest": "d3ac505b34a34a85955224fdb0b680820cc92e09394d4c5304870c4ef9654c3a",
+      "reserved_neurons": 15,
+      "neurons": {
+        "value": null,
+        "source": "unmeasured"
+      },
+      "started_at": "2026-11-28T20:43:17.584619+00:00",
+      "status": "timeout",
+      "schema_valid": false,
+      "error": "TimeoutError",
+      "elapsed_ms": 0.01,
+      "finished_at": "2026-11-28T20:43:17.584642+00:00"
+    }
+  ],
+  "reserved_neurons": 0,
+  "elapsed_ms": 1.671,
+  "record_digest": "819b8361df9a6f1fcc6b165285ee41c8c2798ba1b446a987443684af9e235d5e"
+}
