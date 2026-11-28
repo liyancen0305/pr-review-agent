@@ -1,0 +1,30 @@
+name: P05 fixture App writer
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Dispatch once or reconcile by reading the existing commit
+        required: true
+        type: choice
+        options: [reconcile, dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: p05-fixture-app-writer
+  cancel-in-progress: false
+jobs:
+  fixture-writer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: pr-review-writer
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the signed fixture and reconcile the App commit
+        env:
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          RUNNER_RECEIPT_KEY: ${{ secrets.RUNNER_RECEIPT_KEY }}
+          OPERATION: ${{ inputs.operation }}
+        run: python3 -I tools/p05_fixture/writer.py

@@ -1,0 +1,62 @@
+{
+  "record": {
+    "observation_source": "protected_runner_format_candidate",
+    "repository": "liyancen0305/pr-review-agent",
+    "pull_request": 1,
+    "base": "b48b68f8591123eb1fec790fb119cbac57152b07",
+    "head": "0032771353fa3a7a3191c4908a429a2c79a09f33",
+    "requirements_digest": "b869daae4f13267d342515c57a77ce1f1ff2734418125804a6ccfdbfed90aef9",
+    "candidate_tree": "3bef43c4b8fcd62e1ae59ee90b105c5327b111b9",
+    "payload_hash": "a5bfa2856896df91628c2dba6d0b7d1b4bcf768f733461e4f45fc084c8e78be2",
+    "image_id": "sha256:3b75591be8520e93c831e486990feb288663c85896d5ad280a8497d15f7ea773",
+    "checks": [
+      "isolated_ruff_0_9_10",
+      "same_python_ast",
+      "exact_candidate_tree"
+    ],
+    "control_commit": "b656c3dad08ae08414d67a786fe1fa2d85da76df",
+    "run_id": "46199073522",
+    "application_tests": {
+      "profile": "p05-square-fixture-v1",
+      "test_sha256": "c0b1598e80f4f304b7e5e2d71fc538bb18371f7e129d559c51dddf376cade649",
+      "cases": [
+        [
+          "negative",
+          -4,
+          16
+        ],
+        [
+          "zero",
+          0,
+          0
+        ],
+        [
+          "positive",
+          5,
+          25
+        ]
+      ],
+      "head_tree": "973feb25ec0c0b674f21d4e0d237f49b6cf54f39",
+      "candidate_tree": "3bef43c4b8fcd62e1ae59ee90b105c5327b111b9",
+      "head": {
+        "exit": 0,
+        "source_sha256": "251b4e5b2809fd1bdd53782989a638874ad736ed8a1218dc09f0edb9d421a2b4",
+        "observed": {
+          "negative": 16,
+          "zero": 0,
+          "positive": 25
+        }
+      },
+      "candidate": {
+        "exit": 0,
+        "source_sha256": "5f18e6721c5c11cabeaee4c53bb0514950330c9bad5ee9ae256c59ec82ea3957",
+        "observed": {
+          "negative": 16,
+          "zero": 0,
+          "positive": 25
+        }
+      }
+    }
+  },
+  "signature": "5dbc44a71211d9225c9544cd2d84f5219f8e350d0842e76330c6a9ec6ae4e9f4"
+}
