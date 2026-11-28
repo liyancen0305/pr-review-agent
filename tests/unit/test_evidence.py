@@ -160,3 +160,55 @@ def test_real_local_comparison_and_controls(tmp_path):
     assert results["candidate"]["exit_class"] == "pass"
     assert results["candidate"]["observed"] == {"budget": 12}
     assert not any(result["publication_eligible"] for result in results.values())
+
+
+def test_candidate_observation_binds_pr_version_and_payload():
+    import hashlib
+    import hmac
+
+    from review_agent.common import canonical, digest
+    from review_agent.publication import verify_candidate_observation
+    from review_agent.state import Denied
+
+    key = b"k" * 32
+    snapshot = {"pr": 1, "base": "base", "head": "head", "requirement_digest": "requirements"}
+    record = {
+        "observation_source": "protected_runner_format_candidate",
+        "repository": "liyancen0305/pr-review-agent",
+        "pull_request": 1,
+        "base": "base",
+        "head": "head",
+        "requirements_digest": "requirements",
+        "candidate_tree": "tree",
+        "payload_hash": "payload",
+        "checks": ["isolated_ruff_0_9_10", "same_python_ast", "exact_candidate_tree"],
+        "control_commit": "controller",
+        "run_id": "123",
+        "image_id": "sha256:" + "a" * 64,
+    }
+
+    def verify(value, **options):
+        receipt = {
+            "record": value,
+            "signature": hmac.new(key, canonical(value), hashlib.sha256).hexdigest(),
+        }
+        checked = verify_candidate_observation(
+            receipt,
+            key=key,
+            snapshot=snapshot,
+            expected_tree="tree",
+            payload_hash="payload",
+            control_commit="controller",
+            run_id="123",
+            **options,
+        )
+        assert checked == digest(receipt)
+
+    verify(record)
+    for field in ("pull_request", "head", "candidate_tree", "payload_hash", "run_id"):
+        with pytest.raises(Denied, match=field):
+            verify(record | {field: "different"})
+    application = {"profile": "fixture", "head": {"exit": 0}, "candidate": {"exit": 0}}
+    verify(record | {"application_tests": application}, expected_application=application)
+    with pytest.raises(Denied, match="application_tests"):
+        verify(record, expected_application=application)

@@ -105,6 +105,22 @@ def main():
                     ]
                 )
             print("Development component checks only; later-stage/live acceptance remains pending.")
+        elif args.case in {"T01", "T39"}:
+            selection = {
+                "T01": "format_candidate_uses_frozen_blobs or publication_replay",
+                "T39": "format_validator_rejects_mixed_payload or publication_replay",
+            }[args.case]
+            run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    "-q",
+                    "tests/unit/test_snapshot.py",
+                    "-k",
+                    selection,
+                ]
+            )
         elif args.case in {"T15", "T25"}:
             selection = {
                 "T15": "four_ci_attribution_histories or real_local_comparison",
@@ -124,7 +140,7 @@ def main():
         else:
             raise SystemExit("BLOCKED: this case's complete stage implementation is pending")
         return
-    if args.stage not in {"P01", "P02", "P03", "P04"}:
+    if args.stage not in {"P01", "P02", "P03", "P04", "P05"}:
         raise SystemExit(
             "BLOCKED: required stage checks not implemented; zero-item success forbidden"
         )
@@ -138,10 +154,10 @@ def main():
     run([sys.executable, "-m", "pytest", "-q", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "check", "src", "tools", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "format", "--check", "src", "tools", "tests/unit"])
-    if args.stage in {"P02", "P03", "P04"}:
+    if args.stage in {"P02", "P03", "P04", "P05"}:
         run(["node_modules/.bin/tsc"])
         run(["node", "--import", "tsx", "--test", "tests/worker/intake.test.ts"])
-    if args.stage == "P04":
+    if args.stage in {"P04", "P05"}:
         run(
             [
                 sys.executable,
@@ -150,6 +166,9 @@ def main():
                 str(ROOT / ".local" / ("p04-" + uuid.uuid4().hex)),
             ]
         )
+
+    if args.stage == "P05":
+        run([sys.executable, "tools/p05_fixture/verify_remote.py"])
 
 
 if __name__ == "__main__":

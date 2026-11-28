@@ -42,11 +42,17 @@ def verify_controller(key):
     receipt = json.loads(Path(__file__).with_name("controller-receipt.json").read_bytes())
     record = receipt["record"]
     signature = hmac.new(key, canonical(record), hashlib.sha256).hexdigest()
-    require(len(key) == 32 and hmac.compare_digest(signature, receipt["signature"]),
-            "controller signature mismatch")
+    require(
+        len(key) == 32 and hmac.compare_digest(signature, receipt["signature"]),
+        "controller signature mismatch",
+    )
     expected = {
-        "repository": REPO, "pull_request": 1, "head": HEAD, "base": BASE,
-        "candidate_tree": TREE, "payload_hash": digest({PATH: SOURCE}),
+        "repository": REPO,
+        "pull_request": 1,
+        "head": HEAD,
+        "base": BASE,
+        "candidate_tree": TREE,
+        "payload_hash": digest({PATH: SOURCE}),
         "requirements_digest": digest(["P05 format receipt fixture", "format only"]),
         "observation_source": "protected_runner_format_candidate",
         "control_commit": "b656c3dad08ae08414d67a786fe1fa2d85da76df",
@@ -56,10 +62,14 @@ def verify_controller(key):
     application = record["application_tests"]
     require(
         application["profile"] == "p05-square-fixture-v1"
-        and application["head_tree"] == HEAD_TREE and application["candidate_tree"] == TREE
+        and application["head_tree"] == HEAD_TREE
+        and application["candidate_tree"] == TREE
         and application["cases"] == [["negative", -4, 16], ["zero", 0, 0], ["positive", 5, 25]]
-        and all(application[name]["exit"] == 0 and application[name]["observed"] ==
-                {"negative": 16, "zero": 0, "positive": 25} for name in ("head", "candidate")),
+        and all(
+            application[name]["exit"] == 0
+            and application[name]["observed"] == {"negative": 16, "zero": 0, "positive": 25}
+            for name in ("head", "candidate")
+        ),
         "application evidence mismatch",
     )
     return record
@@ -75,8 +85,10 @@ def request(path, token, data=None, method=None):
         "https://api.github.com" + path,
         data=None if data is None else canonical(data),
         headers={
-            "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28",
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
         },
         method=method,
     )
@@ -97,12 +109,19 @@ def installation_token(pem):
         keyfile.flush()
         result = subprocess.run(
             ["openssl", "dgst", "-sha256", "-sign", keyfile.name],
-            input=unsigned.encode(), capture_output=True, check=True, timeout=10,
+            input=unsigned.encode(),
+            capture_output=True,
+            check=True,
+            timeout=10,
         )
     jwt = unsigned + "." + b64(result.stdout)
     return request(
-        "/app/installations/186949726/access_tokens", jwt,
-        {"repositories": ["pr-review-agent"], "permissions": {"contents": "write", "pull_requests": "read"}},
+        "/app/installations/186949726/access_tokens",
+        jwt,
+        {
+            "repositories": ["pr-review-agent"],
+            "permissions": {"contents": "write", "pull_requests": "read"},
+        },
     )["token"]
 
 
@@ -110,9 +129,12 @@ def remote_state(token, record):
     pr = request(f"/repos/{REPO}/pulls/1", token)
     branch = request(f"/repos/{REPO}/branches/{BRANCH}", token)
     require(
-        pr["state"] == "open" and pr["head"]["ref"] == BRANCH and pr["base"]["ref"] == BASE_BRANCH
+        pr["state"] == "open"
+        and pr["head"]["ref"] == BRANCH
+        and pr["base"]["ref"] == BASE_BRANCH
         and pr["head"]["repo"]["full_name"] == pr["base"]["repo"]["full_name"] == REPO
-        and pr["base"]["sha"] == BASE and not branch["protected"]
+        and pr["base"]["sha"] == BASE
+        and not branch["protected"]
         and digest([pr["title"], pr["body"] or ""]) == record["requirements_digest"],
         "fixture permission or PR version changed",
     )
@@ -127,7 +149,8 @@ def reconcile(token, record):
         return None
     commit = request(f"/repos/{REPO}/commits/{tip}", token)
     require(
-        commit["sha"] == tip and commit["commit"]["tree"]["sha"] == TREE
+        commit["sha"] == tip
+        and commit["commit"]["tree"]["sha"] == TREE
         and [item["sha"] for item in commit["parents"]] == [HEAD]
         and commit["commit"]["message"] == MESSAGE
         and (commit["author"] or {}).get("login") == ACTOR,
@@ -144,8 +167,11 @@ mutation($input: CreateCommitOnBranchInput!) {
 """
     payload = {
         "branch": {"repositoryNameWithOwner": REPO, "branchName": BRANCH},
-        "expectedHeadOid": HEAD, "message": {"headline": MESSAGE},
-        "fileChanges": {"additions": [{"path": PATH, "contents": base64.b64encode(SOURCE.encode()).decode()}]},
+        "expectedHeadOid": HEAD,
+        "message": {"headline": MESSAGE},
+        "fileChanges": {
+            "additions": [{"path": PATH, "contents": base64.b64encode(SOURCE.encode()).decode()}]
+        },
         "clientMutationId": "p05-fixture-46199073522",
     }
     # Reconcile independently even if the mutation response is lost or ambiguous.

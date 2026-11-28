@@ -91,3 +91,97 @@ and smoke-tested the configured Workers AI models externally on 2026-11-28:
 
 These measurements come from the owner. Credentials stay in the owner's
 environment.
+
+## P05 local draft
+
+P04 was pushed to `origin/main` and verified at
+`06cac8f7ccd276a4a96be42d4af0920ea96acf70`. P05's formatting classifier
+reads frozen Git blobs and uses the pinned Ruff version with isolated
+configuration. It checks syntax and comment anchors and returns the exact
+candidate bytes. The local validator independently recomputes that delta
+and rejects empty, altered, or mixed payloads.
+
+The publishing checkpoint is open. The classifier alone issues no permit.
+A fresh protected-runner preflight was blocked by the missing Docker
+executable, immutable runner image, and controller receipt key. The
+workspace also lacks the scoped GitHub App installation configuration. P04's local
+receipts carry no publication permission. P05 still needs full validator replay,
+a single-use permit, and verified writer and reconciliation checks before
+the playbook can advance to P06.
+
+### Control workflow and secret placement
+
+The control repository is `liyancen0305/pr-review-control`. Its protected
+runner bootstrap passed on GitHub Actions at
+`205965625a92d8f484f7aeeb73e4909a43de9440`, run `46193759212`. This
+fixed-fixture smoke workflow returns environment evidence. Its signed manual
+run uses the scope `protected_runner_smoke` and issues no publication receipt.
+
+| Repository | GitHub environment | Secret |
+| --- | --- | --- |
+| `liyancen0305/pr-review-control` | `pr-review-controller` | `RUNNER_RECEIPT_KEY` |
+| `liyancen0305/pr-review-agent` | `pr-review-writer` | `APP_PRIVATE_KEY`, `RUNNER_RECEIPT_KEY` |
+
+Both environments allow `main` only. The runner and writer receipt key
+values must match and are encoded as 64 hex characters. The App key is the
+complete PEM. The App ID is `5970977` and installation ID is `186949726`.
+The existing installation target is the agent repository.
+
+The local replay validates the audit hash chain, exact Ruff delta, current
+lease and stop epochs, and matching signed sandbox receipt. The durable
+single-use permit and live writer reconciliation still need implementation.
+
+The owner configured the three environment secret entries. The writer uses
+`APP_PRIVATE_KEY` because GitHub reserves the `GITHUB_` prefix for its own
+secrets. GitHub lists all three expected entries without exposing their
+values. The branch rule was initially unenforced while the repository was private.
+
+The owner made the control repository public. GitHub now reports
+`protected: true` for `main`, with one required approval, stale approval
+dismissal, administrator enforcement, and force pushes and deletions disabled.
+Control PR #1 adds the secret-name correction and runs the smoke fixture on
+pull requests without controller credentials. Its approval must come from a
+reviewer other than the PR author. Full PR-bound runner evidence remains pending.
+
+P05's local SQLite permit persists the action key, version, run, head,
+lease and stop epochs, payload and audit prefix. Claiming it records an
+unresolved intent and enters RECONCILING in one transaction. The local
+receipt recorder checks the observed parent and candidate tree and
+deduplicates repeated observations. The remote writer and a verified App
+write remain pending.
+
+Control PR #1 merged at `0825e10451f5e49af4e848759ce11103e4fe084a`.
+Control PR #2 adds a main-only signing workflow. It independently derives the
+exact Ruff candidate tree for the supplied PR head and signs a separate
+static-evidence receipt. Agent PR #1 is a formatting-only fixture on dedicated
+branches. The main-only signed run requires the control PR to be approved and
+merged. Application test receipts and a verified App write remain separate
+publication requirements.
+
+Control PR #2 merged at `eb5c86ce412c8e6591bfa6220e605e58dae1f756`.
+Protected-main run `46198491918` signed the static receipt for agent PR #1.
+The downloaded receipt matched the independently read PR head, base,
+requirement digest, format payload and candidate tree
+`3bef43c4b8fcd62e1ae59ee90b105c5327b111b9`. The writer-side HMAC check
+with the deployed secret remains pending. Local fixture behavior checks
+passed three cases on each tree in the isolated subprocess. The required
+protected application-test receipt and verified App write with
+reconciliation remain open.
+
+Control PR #3 merged at `b656c3dad08ae08414d67a786fe1fa2d85da76df`.
+Protected-main run `46199073522` signed the fixture application evidence.
+All three cases passed on both exact trees. Independent checks matched the
+test definition digest, tested source digests, tree IDs, expected values and
+observed values against the Git objects and the trusted test definition.
+Writer-side HMAC verification and the App write with reconciliation remain
+the open P05 publishing checkpoint.
+
+The P05 fixture writer verified the controller HMAC using the writer
+environment secret and authenticated as the scoped GitHub App. Run
+`46199299072` made one conditional format commit and reconciled it by reading
+its GitHub parent, tree, and author. Run `46199334076` found the same commit
+on a second dispatch and made no write. The resulting signed App commit is
+`956be071c06741a6da760f0b828606bf54c19406`. The bootstrap workflow is manual
+and fixed to the fixture PR and file. General webhook-driven deployment and
+live Stop integration are later stages. The P05 stage check independently
+reads the commit and both run logs from GitHub.

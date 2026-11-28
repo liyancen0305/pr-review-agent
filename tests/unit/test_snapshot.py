@@ -107,3 +107,171 @@ def test_old_suite_gate_before_fresh_registration(tmp_path):
         register_fresh(
             tmp_path, "candidate", {"status": "passed", "build": "other"}, {"id": "neighbor"}
         )
+
+
+@pytest.mark.parametrize(
+    "content,body,route,changed",
+    [
+        ("def create( value ):\n  return value\n", "format only", "format", True),
+        ("def create(value):\n    return value\n\n", "", "format", True),
+        ("def create(value):\n    return value\n", "", "format", False),
+        ("def create(value):\n    return value + 1\n", "", "review", False),
+        ("def create(value):\n    return value  # noqa\n", "", "review", False),
+        ("def create( value ):\n  return value\n", "Reject negative values.", "review", False),
+    ],
+)
+def test_format_candidate_uses_frozen_blobs(repository, content, body, route, changed):
+    import sys
+    from pathlib import Path
+
+    from review_agent.formatting import assess
+
+    repo, base = repository
+    (repo / "create.py").write_text(content)
+    head = commit(repo) if content != "def create(value):\n    return value\n" else base
+    snapshot = freeze(repo, base, head, "Format", body)
+    (repo / "create.py").write_text("this dirty working tree must not be consulted")
+    result = assess(snapshot, repo, Path(sys.executable).with_name("ruff"))
+    assert result["route"] == route
+    assert bool(result["files"]) is changed
+    if changed:
+        assert result["files"] == {"create.py": "def create(value):\n    return value\n"}
+
+
+def test_format_validator_rejects_mixed_payload(repository):
+    import sys
+    from pathlib import Path
+
+    from review_agent.formatting import assess, validate_candidate
+
+    repo, base = repository
+    (repo / "create.py").write_text("def create( value ):\n  return value\n")
+    snapshot = freeze(repo, base, commit(repo), "Format", "")
+    ruff = Path(sys.executable).with_name("ruff")
+    candidate = assess(snapshot, repo, ruff)
+    assert validate_candidate(snapshot, repo, ruff, candidate["files"]) == candidate["payload_hash"]
+    for payload in (
+        {},
+        {"create.py": "def create(value):\n    return 0\n"},
+        candidate["files"] | {"test_create.py": "pass\n"},
+    ):
+        with pytest.raises(ValueError, match="differs"):
+            validate_candidate(snapshot, repo, ruff, payload)
+
+
+def test_publication_replay_requires_audited_receipt(repository):
+    import sys
+    from pathlib import Path
+
+    from review_agent.evidence import TestRequest, sign_outer_receipt
+    from review_agent.formatting import assess
+    from review_agent.publication import (
+        claim_format_intent,
+        record_format_observation,
+        replay_format,
+    )
+    from review_agent.state import Denied, State
+
+    repo, base = repository
+    (repo / "create.py").write_text("def create( value ):\n  return value\n")
+    snapshot = freeze(repo, base, commit(repo), "Format", "")
+    ruff = Path(sys.executable).with_name("ruff")
+    candidate = assess(snapshot, repo, ruff)
+    state = State(repo / "fixture.db")
+    state.enqueue("fixture/pr/1", "delivery", snapshot["snapshot_id"])
+    lease = state.claim("fixture/pr/1", "validator")
+    state.transition(lease, "STATIC", "fixture", snapshot["snapshot_id"])
+    binding = dict(
+        version_id=lease["version_id"],
+        run_id=lease["run_id"],
+        recipient="writer",
+        head=snapshot["head"],
+        tree="candidate-tree",
+        profile_digest="profile",
+        image_digest="image",
+        fixture_digest="fixture",
+        test_patch_digest="test",
+        code_patch_digest=candidate["payload_hash"],
+        test_ids=("test_create",),
+        entry_point="create",
+        target_input=12,
+        assertion="retains value",
+        expected=12,
+    )
+    # The coordinator allocates the request ID after reserving. The auditor binds
+    # the gateway payload, which excludes that coordinator-generated identifier.
+    request_id = state.reserve(lease, "sandbox", binding, 0, "fixture-sandbox")["request_id"]
+    request = TestRequest(request_id=request_id, **binding)
+    key = b"w" * 32
+    receipt = sign_outer_receipt(
+        key,
+        request,
+        runner_id="fixture-runner",
+        exit_class="pass",
+        collected=["test_create"],
+        skipped=[],
+        observed=12,
+        process_exit=0,
+        external_run="fixture://runner",
+        source="protected_runner",
+    )
+    state.sent(lease, request_id)
+    state.receipt(request_id, lease["version_id"], "success", receipt, 0)
+    state.transition(lease, "VALIDATE", "fixture", snapshot["snapshot_id"])
+
+    def replay(payload, evidence, *, issue=False):
+        return replay_format(
+            state,
+            lease,
+            snapshot,
+            repo,
+            ruff,
+            payload,
+            request,
+            evidence,
+            key=key,
+            trusted_runner="fixture-runner",
+            issue=issue,
+        )
+
+    assert replay(candidate["files"], receipt)["payload_hash"] == candidate["payload_hash"]
+    other_receipt = {**receipt, "signature": "0" * 64}
+    with pytest.raises(Denied, match="signature"):
+        replay(candidate["files"], other_receipt)
+
+    permit = replay(candidate["files"], receipt, issue=True)
+    with pytest.raises(Denied, match="already exists"):
+        replay(candidate["files"], receipt, issue=True)
+    state.transition(lease, "PUBLISH", "validated", snapshot["snapshot_id"])
+    with pytest.raises(Denied, match="mismatched"):
+        claim_format_intent(state, lease, permit["action_key"], candidate["files"], base)
+    state.db.close()
+
+    reopened = State(repo / "fixture.db")
+    claimed = claim_format_intent(
+        reopened, lease, permit["action_key"], candidate["files"], snapshot["head"]
+    )
+    assert claimed["used_at"] is not None
+    with pytest.raises(Denied, match="used"):
+        claim_format_intent(
+            reopened, lease, permit["action_key"], candidate["files"], snapshot["head"]
+        )
+    assert reopened.fenced(lease)["state"] == "RECONCILING"
+
+    with pytest.raises(Denied, match="does not match"):
+        record_format_observation(
+            reopened,
+            permit["action_key"],
+            commit_sha="a" * 40,
+            parent=base,
+            tree=request.tree,
+        )
+    for _ in range(2):
+        record_format_observation(
+            reopened,
+            permit["action_key"],
+            commit_sha="a" * 40,
+            parent=snapshot["head"],
+            tree=request.tree,
+        )
+    assert sum(event["kind"] == "publish_receipt" for event in reopened.audit()) == 1

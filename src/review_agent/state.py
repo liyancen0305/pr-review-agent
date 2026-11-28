@@ -49,6 +49,7 @@ class State:
         root = Path(__file__).resolve().parents[2]
         self.db.executescript((root / "migrations/0001.sql").read_text())
         self.db.executescript((root / "migrations/0002.sql").read_text())
+        self.db.executescript((root / "migrations/0003.sql").read_text())
 
     @contextmanager
     def transaction(self):
