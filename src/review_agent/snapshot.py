@@ -88,7 +88,18 @@ def freeze(repo, base, head, title, body, *, repository_id=1, pr=1, linked=()):
             gaps.append("missing_or_binary:" + path)
     for path in linked - sources.keys():
         gaps.append("linked_requirement_unavailable:" + path)
-    changes = git(repo, "diff", "--no-ext-diff", "--no-textconv", "--raw", "-z", base, head)
+    changes = git(
+        repo,
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--abbrev=40",
+        "--raw",
+        "-z",
+        base,
+        head,
+    )
     # Preserve exact requirement text; paragraphs are references, not inferred gold labels.
     clauses = [
         {"clause_id": digest([i, line]), "line": i, "text": line}

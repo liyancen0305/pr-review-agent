@@ -208,3 +208,22 @@ and reconciliation against the original run. Live Cloudflare resources,
 the hosted queue consumer, remote cancellation, and the live Stop race
 remain BLOCKED-deferred-to-P12. README.md documents the operator-owned
 deployment settings and the existing GitHub App format receipt.
+
+## P07 frozen evidence retrieval
+
+The retriever builds passages only from the hash-verified snapshot and
+allowed regular blobs. It supports bounded code, head-side diff and
+explicitly linked requirement reads, plus version-matched CI receipts.
+Keyword and cosine searches start independently and fuse their top eight
+ranks. The initial delivery is capped at two passages of up to 80 lines
+each. A missing named definition can trigger a separate focused read.
+Denied paths never enter the embedding packet, and a failed search is
+recorded as a gap.
+
+The fixed development index revision is `p07-lines-80-v1`, with a cosine
+threshold of 0.70. On one controlled labeled query, keyword Recall@2 was
+0/1 and fused Recall@2 was 1/1. The separate synthetic holdout exercises
+the frozen threshold. Completion order, coverage gaps, and selected span
+IDs are recorded under `.local/p07-retrieval/`. These are controlled-vector
+checks. No provider-backed accuracy, official holdout score, or measured
+Neurons are claimed. Live embedding acceptance remains deferred to P12.
