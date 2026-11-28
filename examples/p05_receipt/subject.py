@@ -1,2 +1,2 @@
-def square( value ):
-  return value*value
+def square(value):
+    return value * value
