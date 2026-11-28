@@ -32,3 +32,21 @@ Timeout/malformed/budget paths intentionally yield partial results and exit 2.
 
 P02 next: TypeScript authenticated intake, immutable snapshots, SQLite-compatible
 schema, and an evaluator-only contract registry. No public writer is enabled.
+
+P02 implementation: `src/worker.ts:intake` verifies raw-byte HMAC with WebCrypto,
+validates installation/repository/PR and persists immutable intake plus outbox in
+one database batch. SQLite-backed Worker tests exercise five intake variants,
+duplicates and same-SHA A/B/A requirement history. `snapshot.freeze` reconstructs
+local Git objects by full SHA, preserving clauses and recording coverage gaps.
+Remote GitHub hydration and cloud D1 execution are not live-tested.
+
+`tests/contracts/manifest.json` registers 48 public groups with development variant
+slots, checkpoint ownership, public assertions and observation mode. Future input
+refs remain planned until their owning stage materializes them; no future group
+has a passing score. Official keys and item labels were not supplied or read.
+The case command runs T18/T19 development controls; unsupported stages/cases exit
+blocked. This registry is a public-contract scaffold, not 48 executed groups.
+
+P02 local check result: 28/28 Python checks and 7/7 Worker checks passed, plus
+TypeScript typechecking, Ruff lint and formatting. Trace: `traces/p02-local/check.json`.
+Future stage inputs and live effects remain explicitly planned/unmeasured.

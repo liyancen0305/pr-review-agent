@@ -7,6 +7,9 @@
 | P01 bounded retry / reservation | `provider.Adapter.call` | malformed/timeout stop after two attempts; zero-budget denies dispatch; durable shared quotas pending P03 |
 | Developer material exclusion | `preflight.pilot` explicit five-file packet | no whole-repository enumeration; complete runtime isolation checks pending P07/P11 |
 | P01 business evidence | `preflight.run_tests` and controller persistence read | real head/candidate/regression subprocesses; protected signed receipts pending P04 |
+| V01 intake authentication | `src/worker.ts:intake` | five T18 development variants; denied requests create zero outbox rows |
+| V02 immutable requirements | `snapshot.freeze`, immutable SQLite triggers | frozen Git reads and same-SHA A/B/A control; missing history disables format eligibility |
+| V03/V17 local snapshot reads | `snapshot.allowed_path` | traversal, symlink, planning-file marker and grading-path denial; index/cache/replay checks await P07/P11 |
 
 P01 is a trusted development fixture runner, not a public arbitrary-code sandbox.
 The local Linux Landlock/seccomp profile fails closed if unsupported. The planned

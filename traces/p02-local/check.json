@@ -1,0 +1,77 @@
+{
+  "invocation": [
+    "--stage",
+    "P02"
+  ],
+  "status": "passed",
+  "observations": [
+    {
+      "command": [
+        "/home/liyan/Documents/github/pr-review-agent/.venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/unit"
+      ],
+      "returncode": 0,
+      "stdout": "............................                                             [100%]\n28 passed in 1.62s\n",
+      "stderr": "",
+      "elapsed_ms": 1890.653,
+      "observation_source": "real_local_subprocess"
+    },
+    {
+      "command": [
+        "/home/liyan/Documents/github/pr-review-agent/.venv/bin/ruff",
+        "check",
+        "src",
+        "tools",
+        "tests/unit"
+      ],
+      "returncode": 0,
+      "stdout": "All checks passed!\n",
+      "stderr": "",
+      "elapsed_ms": 11.905,
+      "observation_source": "real_local_subprocess"
+    },
+    {
+      "command": [
+        "/home/liyan/Documents/github/pr-review-agent/.venv/bin/ruff",
+        "format",
+        "--check",
+        "src",
+        "tools",
+        "tests/unit"
+      ],
+      "returncode": 0,
+      "stdout": "11 files already formatted\n",
+      "stderr": "",
+      "elapsed_ms": 10.679,
+      "observation_source": "real_local_subprocess"
+    },
+    {
+      "command": [
+        "node_modules/.bin/tsc"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsed_ms": 2350.888,
+      "observation_source": "real_local_subprocess"
+    },
+    {
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "tests/worker/intake.test.ts"
+      ],
+      "returncode": 0,
+      "stdout": "TAP version 13\n# Subtest: T18-A\nok 1 - T18-A\n  ---\n  duration_ms: 184.606783\n  ...\n# Subtest: T18-B\nok 2 - T18-B\n  ---\n  duration_ms: 120.936141\n  ...\n# Subtest: T18-C\nok 3 - T18-C\n  ---\n  duration_ms: 180.480759\n  ...\n# Subtest: T18-D\nok 4 - T18-D\n  ---\n  duration_ms: 684.674507\n  ...\n# Subtest: T18-E\nok 5 - T18-E\n  ---\n  duration_ms: 224.00842\n  ...\n# Subtest: T18: signed intake, denied controls and duplicate persist atomically\nok 6 - T18: signed intake, denied controls and duplicate persist atomically\n  ---\n  duration_ms: 356.105179\n  ...\n# Subtest: T41/T46: same SHA edited requirement A-B-A remains reconstructable\nok 7 - T41/T46: same SHA edited requirement A-B-A remains reconstructable\n  ---\n  duration_ms: 542.163609\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3790.668947\n",
+      "stderr": "",
+      "elapsed_ms": 3964.829,
+      "observation_source": "real_local_subprocess"
+    }
+  ],
+  "digest": "83bcf3a213a692f7e672873fa9c21e4cb72d5996fcbcb13f18ae331c76df80f0"
+}

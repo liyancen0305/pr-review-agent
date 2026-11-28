@@ -1,0 +1,31 @@
+{
+  "name": "pr-review-agent",
+  "version": "1.0.0",
+  "description": "Signed Worker intake and evidence-bound PR review",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "check": "tsc && node --import tsx --test tests/worker/*.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liyancen0305/pr-review-agent.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/liyancen0305/pr-review-agent/issues"
+  },
+  "homepage": "https://github.com/liyancen0305/pr-review-agent#readme",
+  "devDependencies": {
+    "@types/node": "18.19.76",
+    "tsx": "4.20.6",
+    "typescript": "5.7.3"
+  },
+  "private": true,
+  "type": "module"
+}

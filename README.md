@@ -5,13 +5,13 @@ signed GitHub pull-request event. The author receives evidence, runnable tests,
 and proposed source fixes; automated branch writes are restricted to independently
 verified formatting. Semantic patches and tests remain author-applied.
 
-**Current status: P01 local pilot.** This is not yet a deployed review bot. The
+**Current status: P02 local pilot, intake and snapshots.** This is not yet a deployed review bot. The
 keyless pilot uses a labeled model double and real Linux subprocesses. Live model
 judgment, Neurons, deployment, PR effects, and formal acceptance are unmeasured.
 
 ## Try the local pilot
 
-Requires Linux with Landlock ABI ≥3, libseccomp, Python 3.12 and Git. Tested tool
+Requires Linux with Landlock ABI ≥3, libseccomp, Python 3.12, Node 18+ and Git. Tested tool
 pins: pytest 8.3.4, Ruff 0.9.10. Dependency installation needs internet access;
 the fixture subprocess has no network or credential access.
 
@@ -20,7 +20,7 @@ git clone https://github.com/liyancen0305/pr-review-agent.git
 cd pr-review-agent
 make setup
 make demo
-make check STAGE=P01
+make check STAGE=P02
 ```
 
 `make demo` prints a JSON trace path. A successful record contains four real test
@@ -58,8 +58,8 @@ describes the Free plan quota; this repository has no measured account usage yet
 
 ## Intended workflow and trust boundaries
 
-These diagrams describe the target architecture; only the local P01 pilot is
-implemented at this revision. Later stage gates must verify each component.
+These diagrams describe the target architecture; the local pilot, signed intake
+and frozen Git snapshots are implemented. Later stage gates verify the remaining components.
 
 ```mermaid
 flowchart LR
