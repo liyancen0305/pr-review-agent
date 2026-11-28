@@ -260,3 +260,18 @@ from 12 to 20. The controller rereads the stored value outside the
 subprocess. Test-only and still-failing candidate outcomes also have
 protocol controls. Development artifacts carry no permission to publish.
 Live model generation and the hosted test gateway remain unverified.
+
+## P10 author delivery
+
+Local delivery ranks version-bound findings and merges duplicates while
+preserving independent issues. It carries reviewed and unreviewed scope
+into the rendered result. Red and green executed tests both carry their
+exact bytes, SHA-256 digest, tested tree and reproduction command. Source
+changes are attached only for a verified candidate. Stale context is
+archived under its original version. The byte-level replay rejects a
+changed comment or attachment.
+
+T17 checks duplicate and independent root causes. T35 reads the archived
+test bytes and applies them in a clean local Git repository for both
+outcomes. The archive is private local storage. GitHub comments and
+public artifact hosting remain live acceptance work.

@@ -129,16 +129,26 @@ def verify_patch_cycle(plan, head, *, candidate=None, regressions=(), verificati
     empty = digest(b"")
     original = checked(head, code_digest=empty, test_ids=test_ids)
     observations = {"head": original}
+    binding = {
+        "head": head_request.head,
+        "head_tree": head_request.tree,
+        "test_patch_digest": head_request.test_patch_digest,
+        "test_id": plan["test_id"],
+    }
     if original["exit_class"] == "pass":
-        return {"status": "verified_test_only", "observations": observations}
+        return {"status": "verified_test_only", "observations": observations, "binding": binding}
     if candidate is None or plan["code_patch_digest"] == empty:
-        return {"status": "partial", "observations": observations}
+        return {"status": "partial", "observations": observations, "binding": binding}
     if candidate[0].tree == head_request.tree:
         raise InvalidEvidence("candidate test used the original tree")
     revised = checked(candidate, code_digest=plan["code_patch_digest"], test_ids=test_ids)
     observations["candidate"] = revised
+    binding |= {
+        "candidate_tree": candidate[0].tree,
+        "code_patch_digest": candidate[0].code_patch_digest,
+    }
     if revised["exit_class"] != "pass":
-        return {"status": "partial", "observations": observations}
+        return {"status": "partial", "observations": observations, "binding": binding}
     outcomes = []
     for pair in regressions:
         if pair[0].tree != candidate[0].tree:
@@ -150,7 +160,7 @@ def verify_patch_cycle(plan, head, *, candidate=None, regressions=(), verificati
         if outcomes and all(item["exit_class"] == "pass" for item in outcomes)
         else "partial"
     )
-    return {"status": status, "observations": observations}
+    return {"status": status, "observations": observations, "binding": binding}
 
 
 def investigate(corpus, light, adapter, *, development_proposals=(), clock=time.monotonic):
