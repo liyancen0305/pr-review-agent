@@ -1,0 +1,29 @@
+{
+  "name": "pr-review-agent",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-28",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pr-review-agent",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {"binding": "REVIEW_QUEUE", "queue": "pr-review-agent"}
+    ]
+  },
+  "ai": {"binding": "AI"},
+  "vars": {
+    "INSTALLATION_REPOSITORIES": "{}",
+    "PUBLIC_RUN_REPOSITORY_IDS": "[]",
+    "LIGHT_MODEL": "@cf/ibm-granite/granite-4.0-h-micro",
+    "DEEP_MODEL": "@cf/qwen/qwen2.5-coder-32b-instruct",
+    "EMBED_MODEL": "@cf/baai/bge-m3",
+    "PILOT_NEURON_LIMIT": "500",
+    "DAILY_NEURON_LIMIT": "8000",
+    "CASH_LIMIT_USD": "0"
+  }
+}

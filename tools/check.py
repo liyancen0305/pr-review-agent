@@ -105,6 +105,12 @@ def main():
                     ]
                 )
             print("Development component checks only; later-stage/live acceptance remains pending.")
+        elif args.case in {"T28", "T48"}:
+            target = {
+                "T28": "test_t28_stop_cancels_real_local_sandbox",
+                "T48": "test_t48_stop_preserves_sent_write_only",
+            }[args.case]
+            run([sys.executable, "-m", "pytest", "-q", "tests/unit/test_state.py::" + target])
         elif args.case in {"T01", "T39"}:
             selection = {
                 "T01": "format_candidate_uses_frozen_blobs or publication_replay",
@@ -140,7 +146,7 @@ def main():
         else:
             raise SystemExit("BLOCKED: this case's complete stage implementation is pending")
         return
-    if args.stage not in {"P01", "P02", "P03", "P04", "P05"}:
+    if args.stage not in {"P01", "P02", "P03", "P04", "P05", "P06"}:
         raise SystemExit(
             "BLOCKED: required stage checks not implemented; zero-item success forbidden"
         )
@@ -154,10 +160,10 @@ def main():
     run([sys.executable, "-m", "pytest", "-q", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "check", "src", "tools", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "format", "--check", "src", "tools", "tests/unit"])
-    if args.stage in {"P02", "P03", "P04", "P05"}:
+    if args.stage in {"P02", "P03", "P04", "P05", "P06"}:
         run(["node_modules/.bin/tsc"])
         run(["node", "--import", "tsx", "--test", "tests/worker/intake.test.ts"])
-    if args.stage in {"P04", "P05"}:
+    if args.stage in {"P04", "P05", "P06"}:
         run(
             [
                 sys.executable,
@@ -169,6 +175,9 @@ def main():
 
     if args.stage == "P05":
         run([sys.executable, "tools/p05_fixture/verify_remote.py"])
+    if args.stage == "P06":
+        run(["make", "worker-dry-run"])
+        run([sys.executable, "tools/p06_demo.py"])
 
 
 if __name__ == "__main__":

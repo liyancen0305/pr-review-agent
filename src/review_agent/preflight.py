@@ -231,8 +231,10 @@ def main():
         choices=["normal", "malformed", "timeout", "retry", "budget"],
         default="normal",
     )
+    parser.add_argument("--local-output", action="store_true")
     args = parser.parse_args()
-    record, path = pilot(args.mode, args.scenario)
+    output = ROOT / ".local" / ("pilot-" + str(uuid.uuid4())) if args.local_output else None
+    record, path = pilot(args.mode, args.scenario, output=output)
     print(
         json.dumps(
             {

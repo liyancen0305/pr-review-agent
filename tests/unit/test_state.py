@@ -25,6 +25,10 @@ def export_state_evidence(tmp_path, request):
         "events": [dict(r) for r in db.execute("SELECT * FROM events ORDER BY seq")],
         "requests": [dict(r) for r in db.execute("SELECT * FROM requests")],
         "versions": [dict(r) for r in db.execute("SELECT * FROM versions")],
+        "control_history": [dict(r) for r in db.execute("SELECT * FROM control_history")],
+        "sandbox_cancellations": [
+            dict(r) for r in db.execute("SELECT * FROM sandbox_cancellations")
+        ],
     }
     record["chain_head"] = State.verify(record["events"])
     target = Path(".local/state-controls") / (str(uuid.uuid4()) + ".json")
@@ -308,3 +312,98 @@ def test_lost_outbox_wakeup_redrives_durable_intake(tmp_path):
     assert state.consume_outbox("signed-delivery")["version_id"] == versions[0]["version_id"]
     assert state.db.execute("SELECT count(*) FROM versions").fetchone()[0] == 1
     assert state.claim("20/1", "worker")["snapshot_id"] == "snap"
+
+
+def test_t28_stop_cancels_real_local_sandbox(tmp_path):
+    import subprocess
+    import sys
+
+    state = State(tmp_path / "state.sqlite")
+    lease = start(state)
+    request = state.reserve(lease, "sandbox", {}, 10, "t28-sandbox")
+    state.sent(lease, request["request_id"])
+    with subprocess.Popen(
+        [sys.executable, "-I", "-u", "-c", "import time; print('ready'); time.sleep(20)"],
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as child:
+        try:
+            assert child.stdout.readline().strip() == "ready"
+            state.stop()
+            cancellation = state.db.execute(
+                "SELECT * FROM sandbox_cancellations WHERE request_id=?", (request["request_id"],)
+            ).fetchone()
+            assert cancellation["requested_at"] and cancellation["confirmed_at"] is None
+            assert (
+                state.db.execute(
+                    "SELECT reserved FROM requests WHERE request_id=?", (request["request_id"],)
+                ).fetchone()[0]
+                == 10
+            )
+            child.terminate()
+            result = child.wait(timeout=5)
+            assert result < 0
+            state.receipt(
+                request["request_id"],
+                lease["version_id"],
+                "cancelled",
+                {"source": "real_local_subprocess", "exit": result},
+            )
+        finally:
+            if child.poll() is None:
+                child.kill()
+    record = state.db.execute("SELECT * FROM sandbox_cancellations").fetchone()
+    assert record["confirmed_at"] >= record["requested_at"]
+    state.resume()
+    assert state.claim("repo/1", "new-worker") is None
+    assert not any(e["kind"] == "publish_intent" for e in state.audit())
+
+
+def test_t48_stop_preserves_sent_write_only(tmp_path):
+    from review_agent.common import digest
+    from review_agent.publication import claim_format_intent, record_format_observation
+
+    state = State(tmp_path / "state.sqlite")
+    payload = {"subject.py": "value = 1\n"}
+    head, tree = "a" * 40, "b" * 40
+
+    def prepared(pr, action):
+        lease = start(state, pr, action, snapshot=action)
+        for step in ("STATIC", "VALIDATE", "PUBLISH"):
+            state.transition(lease, step, "controlled fixture", action)
+        state.db.execute(
+            """INSERT INTO publish_permits
+               (action_key,version_id,run_id,head,candidate_tree,lease_epoch,stop_epoch,
+                payload_hash,trace_prefix_hash,issued_at) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (
+                action,
+                lease["version_id"],
+                lease["run_id"],
+                head,
+                tree,
+                lease["lease_epoch"],
+                lease["stop_epoch"],
+                digest(payload),
+                State.verify(state.audit()),
+                state.clock(),
+            ),
+        )
+        return lease
+
+    sent = prepared("repo/1", "sent-write")
+    waiting = prepared("repo/2", "unused-write")
+    claim_format_intent(state, sent, "sent-write", payload, head)
+    state.stop()
+    with pytest.raises(Denied):
+        claim_format_intent(state, waiting, "unused-write", payload, head)
+    state.resume()
+    with pytest.raises(Denied):
+        claim_format_intent(state, waiting, "unused-write", payload, head)
+    with pytest.raises(Denied):
+        claim_format_intent(state, sent, "sent-write", payload, head)
+    for _ in range(2):
+        record_format_observation(state, "sent-write", commit_sha="c" * 40, parent=head, tree=tree)
+    intents = [event for event in state.audit() if event["kind"] == "publish_intent"]
+    receipts = [event for event in state.audit() if event["kind"] == "publish_receipt"]
+    assert len(intents) == len(receipts) == 1
+    assert intents[0]["run_id"] == receipts[0]["run_id"] == sent["run_id"]

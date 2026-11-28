@@ -5,9 +5,10 @@ signed GitHub pull-request event. The author receives evidence, runnable tests,
 and proposed source fixes; automated branch writes are restricted to independently
 verified formatting. Semantic patches and tests remain author-applied.
 
-**Current status: P03 local pilot, intake, snapshots and coordination.** This is not yet a deployed review bot. The
-keyless pilot uses a labeled model double and real Linux subprocesses. Live model
-judgment, Neurons, deployment, PR effects, and formal acceptance are unmeasured.
+**Current status: P06 local deployment and Stop controls.** The fixture GitHub
+App write and reconciliation are verified. The local Worker exposes signed
+intake, a read-only run view, and authenticated operator controls. Live
+Cloudflare deployment and live Stop acceptance are scheduled for P12.
 
 ## Try the local pilot
 
@@ -20,10 +21,11 @@ git clone https://github.com/liyancen0305/pr-review-agent.git
 cd pr-review-agent
 make setup
 make demo
-make check STAGE=P03
+make check STAGE=P06
 ```
 
-`make demo` prints a JSON trace path. A successful record contains four real test
+`make demo` prints the pilot trace path, a formatting trace path, and the
+SHA of the temporary formatting commit. A successful record contains four real test
 receipts: existing create tests pass, the new update test fails on the original
 code, the identical test passes on the candidate, and affected regressions pass.
 The controller independently reads the persisted record after each execution.
@@ -47,14 +49,51 @@ an operator-supplied current UTC budget receipt (`utc_date`, `source`,
 The pilot uses a provisional 500-Neuron reservation, leaves 1,000 for core/demo
 work, and retains unknown usage as reserved. Actual usage is explicitly unmeasured
 unless backed by provider observations. The cash ceiling is $0; paid overage is
-not authorized. Account verification and measured calibration remain pending.
+not authorized. The owner verified the account externally and measured the
+pilot model rates. Live run usage and budget receipts remain pending.
 
 Model IDs and REST schemas follow Cloudflare's official documentation:
 [Granite](https://developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/),
 [Qwen Coder](https://developers.cloudflare.com/workers-ai/models/qwen2.5-coder-32b-instruct/),
 [BGE M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/).
 Cloudflare's [pricing documentation](https://developers.cloudflare.com/workers-ai/platform/pricing/)
-describes the Free plan quota; this repository has no measured account usage yet.
+describes the Free plan quota. The owner's external smoke test measured about
+0.002 Neurons/token for Granite and 0.06 for Qwen, and observed 1024-dimensional
+BGE embeddings.
+
+## Worker deployment and operator controls
+
+Run `make worker-dry-run` to build with the deployment bindings. Run
+`make worker-local-config` for a credential-free Wrangler config at
+`.local/wrangler.local.json`. It binds local D1 and Queues and omits Workers AI
+because Wrangler's AI binding connects remotely. The local checks do not call AI.
+
+For live deployment, use an operator-owned Wrangler config beside the checked-in
+config with the actual D1 database ID, Queue name, and installation-to-repository
+ID mapping. Set `PUBLIC_RUN_REPOSITORY_IDS` only for repositories whose run
+summaries are public. Provision the D1 database and Queue on the authorized
+account, then run:
+
+```sh
+make deploy WRANGLER_CONFIG=wrangler.operator.json
+```
+
+The operator environment needs `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN`. Put `GITHUB_WEBHOOK_SECRET` and `STOP_TOKEN` in the
+Worker's secret store for that config. Keep `APP_PRIVATE_KEY` in the GitHub
+`pr-review-writer` environment and `RUNNER_RECEIPT_KEY` in controller and writer
+environments. The intake Worker does not need either key. The GitHub App
+installation remains scoped to the demo repository. Set its webhook URL to
+the deployed Worker's `/webhook` and use the matching webhook secret during
+P12 live setup.
+
+The operator sends an authenticated POST with the `STOP_TOKEN` as a bearer
+token to `/operator/stop` or `/operator/resume`. A Stop epoch revokes queued
+work and records cancellation intents for in-flight sandbox requests.
+T28 observes cancellation of a real local subprocess. T48 uses a controlled
+writer response to verify that sent work remains reconcilable and a revoked
+permit cannot be reused. The hosted coordinator, remote cancellation and
+live Stop receipts remain P12 acceptance work.
 
 ## Intended workflow and trust boundaries
 
@@ -93,8 +132,9 @@ flowchart TD
 
 ## Evidence and delivery status
 
-- Public app, example PR, deployed revision, format commit and video: pending.
-- Protected container runner: pending; host denies user/network namespace setup.
+- Fixture PR and verified App format commit [956be07](https://github.com/liyancen0305/pr-review-agent/commit/956be071c06741a6da760f0b828606bf54c19406).
+- Public Worker URL, deployed revision and video are pending.
+- Protected container evidence for the fixture is available in [controller run 46199073522](https://github.com/liyancen0305/pr-review-control/actions/runs/46199073522).
 - Local P01 runner uses Landlock filesystem rules and seccomp network denial.
   It is not a substitute for formal protected-runner evidence.
 - Official Trap Pack inputs, held-out data and official answers: not supplied.

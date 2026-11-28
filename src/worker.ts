@@ -1,4 +1,4 @@
-/** Authenticated intake only. No model or writer credentials belong in this component. */
+/** Authenticated intake and an explicitly enabled, read-only run view. */
 export interface Statement {
   bind(...values: unknown[]): Statement;
   first<T>(): Promise<T | null>;
@@ -12,6 +12,9 @@ export interface Env {
   GITHUB_WEBHOOK_SECRET: string;
   // JSON object mapping authorized installation IDs to repository IDs.
   INSTALLATION_REPOSITORIES: string;
+  PUBLIC_RUN_REPOSITORY_IDS?: string;
+  STOP_TOKEN?: string;
+  REVIEW_QUEUE?: {send(message: {delivery_id: string}): Promise<void>};
 }
 const encoder = new TextEncoder();
 const json = (body: unknown, status = 200) => Response.json(body, {status});
@@ -55,6 +58,19 @@ async function boundedBody(request: Request, maximum: number) {
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
   return bytes;
 }
+async function wakeOutbox(env: Env, delivery: string, body: unknown, status: number) {
+  if (env.REVIEW_QUEUE) {
+    try {
+      const outbox = await env.DB.prepare("SELECT status FROM outbox WHERE delivery_id=?")
+        .bind(delivery).first<{status: string}>();
+      if (outbox?.status === "pending") await env.REVIEW_QUEUE.send({delivery_id: delivery});
+    } catch {
+      return json({error: "intake persisted; queue wakeup pending"}, 503);
+    }
+  }
+  return json(body, status);
+}
+
 export async function intake(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST" || new URL(request.url).pathname !== "/webhook")
     return json({error: "not found"}, 404);
@@ -92,7 +108,7 @@ export async function intake(request: Request, env: Env): Promise<Response> {
   const payloadDigest = await hash(bytes);
   const old = await env.DB.prepare("SELECT snapshot_id, payload_digest FROM deliveries WHERE delivery_id = ?")
     .bind(delivery).first<{snapshot_id: string, payload_digest: string}>();
-  if (old) return old.payload_digest === payloadDigest ? json({snapshot_id: old.snapshot_id, duplicate: true})
+  if (old) return old.payload_digest === payloadDigest ? wakeOutbox(env, delivery, {snapshot_id: old.snapshot_id, duplicate: true}, 200)
     : json({error: "delivery content collision"}, 409);
   const requirementDigest = await hash(encoder.encode(JSON.stringify([pr.title, pr.body ?? ""])));
   // Delivery identity preserves A -> B -> A even when requirements and head repeat.
@@ -112,9 +128,101 @@ export async function intake(request: Request, env: Env): Promise<Response> {
   } catch {
     const raced = await env.DB.prepare("SELECT snapshot_id, payload_digest FROM deliveries WHERE delivery_id = ?")
       .bind(delivery).first<{snapshot_id: string, payload_digest: string}>();
-    if (raced?.payload_digest === payloadDigest) return json({snapshot_id: raced.snapshot_id, duplicate: true});
+    if (raced?.payload_digest === payloadDigest) return wakeOutbox(env, delivery, {snapshot_id: raced.snapshot_id, duplicate: true}, 200);
     return json({error: "durable intake unavailable"}, 503);
   }
-  return json({snapshot_id: snapshotId, outbox_id: "dispatch:" + delivery}, 202);
+  return wakeOutbox(env, delivery, {snapshot_id: snapshotId, outbox_id: "dispatch:" + delivery}, 202);
 }
-export default { fetch: intake };
+type IntakeSummary = {
+  repository_id: number;
+  pr: number;
+  head: string;
+  base: string;
+  received_at: string;
+  dispatch_status: string;
+  run_id: string | null;
+  state: string | null;
+  used_neurons: number | null;
+  pending_requests: number;
+  completed_requests: number;
+  history: string;
+};
+
+const escapeHtml = (value: unknown) => String(value).replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[character]!));
+
+function page(title: string, body: string): Response {
+  return new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main></body></html>`,
+    {headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      "X-Content-Type-Options": "nosniff",
+    }},
+  );
+}
+
+async function controlRequest(request: Request, env: Env, stopped: boolean): Promise<Response> {
+  if (request.method !== "POST") return json({error: "not found"}, 404);
+  const authorization = request.headers.get("authorization");
+  if (!env.STOP_TOKEN || !authorization) return json({error: "unauthorized"}, 401);
+  const [provided, expected] = await Promise.all([
+    hash(encoder.encode(authorization)), hash(encoder.encode("Bearer " + env.STOP_TOKEN)),
+  ]);
+  let mismatch = 0;
+  for (let i = 0; i < expected.length; i++) mismatch |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  if (mismatch) return json({error: "unauthorized"}, 401);
+  const next = await env.DB.prepare(
+    "UPDATE control SET stopped=?,stop_epoch=stop_epoch+(stopped<>?) " +
+    "WHERE singleton=1 RETURNING stopped,stop_epoch",
+  ).bind(stopped ? 1 : 0, stopped ? 1 : 0).first<{stopped: number, stop_epoch: number}>();
+  return next ? json({stopped: Boolean(next.stopped), stop_epoch: next.stop_epoch})
+    : json({error: "control unavailable"}, 503);
+}
+
+export async function fetchWorker(request: Request, env: Env): Promise<Response> {
+  const {pathname} = new URL(request.url);
+  if (pathname === "/webhook") return intake(request, env);
+  if (pathname === "/operator/stop") return controlRequest(request, env, true);
+  if (pathname === "/operator/resume") return controlRequest(request, env, false);
+  if (request.method !== "GET") return json({error: "not found"}, 404);
+  if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
+  const match = /^\/runs\/([a-f0-9]{64})$/.exec(pathname);
+  if (!match) return json({error: "not found"}, 404);
+
+  let publicRepositories: unknown;
+  try { publicRepositories = JSON.parse(env.PUBLIC_RUN_REPOSITORY_IDS ?? "[]"); }
+  catch { return json({error: "not found"}, 404); }
+  if (!Array.isArray(publicRepositories) || !publicRepositories.length) return json({error: "not found"}, 404);
+  const summary = await env.DB.prepare(
+    "SELECT s.repository_id,s.pr,s.head,s.base,d.received_at,o.status AS dispatch_status,v.run_id,v.state," +
+    "(SELECT sum(actual) FROM requests WHERE run_id=v.run_id) AS used_neurons," +
+    "(SELECT count(*) FROM requests WHERE run_id=v.run_id AND status IN ('intent','sent','unknown')) AS pending_requests," +
+    "(SELECT count(*) FROM requests WHERE run_id=v.run_id AND status NOT IN ('intent','sent','unknown')) AS completed_requests," +
+    "(SELECT json_group_array(snapshot_id) FROM (SELECT snapshot_id FROM deliveries " +
+    "WHERE repository_id=s.repository_id AND pr=s.pr ORDER BY received_at DESC,rowid DESC LIMIT 10)) AS history " +
+    "FROM snapshots s JOIN deliveries d ON d.snapshot_id=s.snapshot_id " +
+    "JOIN outbox o ON o.delivery_id=d.delivery_id LEFT JOIN versions v ON v.snapshot_id=s.snapshot_id " +
+    "WHERE s.snapshot_id=? ORDER BY v.version_no DESC LIMIT 1",
+  ).bind(match[1]).first<IntakeSummary>();
+  if (!summary || !publicRepositories.includes(summary.repository_id)) return json({error: "not found"}, 404);
+
+  const fields = [
+    ["Version", match[1]], ["Head", summary.head], ["Base", summary.base],
+    ["Received", summary.received_at], ["Dispatch", summary.dispatch_status],
+    ...(summary.run_id ? [
+      ["Run", summary.run_id], ["Step", summary.state ?? "Pending"],
+      ["Waiting requests", summary.pending_requests], ["Completed requests", summary.completed_requests],
+      ["Recorded Neurons", summary.used_neurons ?? "Unmeasured"],
+    ] : []),
+  ].map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join("");
+  const links = (JSON.parse(summary.history) as string[])
+    .filter(version => /^[a-f0-9]{64}$/.test(version) && version !== match[1])
+    .map(version => `<li><a href="/runs/${version}">${version}</a></li>`).join("");
+  const history = links ? `<h2>Other versions</h2><ul>${links}</ul>` : "";
+  return page("Review intake", `<h1>Pull request #${escapeHtml(summary.pr)}</h1><dl>${fields}</dl>${history}`);
+}
+
+export default { fetch: fetchWorker };

@@ -5,7 +5,7 @@ import {execFileSync} from "node:child_process";
 import {mkdtempSync, readFileSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {intake, signature, type Env, type Statement} from "../../src/worker.ts";
+import {fetchWorker, intake, signature, type Env, type Statement} from "../../src/worker.ts";
 Object.defineProperty(globalThis, "crypto", {value: webcrypto});
 
 class SQLiteStatement implements Statement {
@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: readFileSync("migrations/0001.sql")});
+      {input: ["0001", "0002", "0003", "0004"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -96,5 +96,70 @@ test("T41/T46: same SHA edited requirement A-B-A remains reconstructable", async
     assert.deepEqual(rows.map((r: any) => r.body), ["Monday", "Tuesday", "Monday"]);
     assert.ok(rows.every((r: any) => JSON.parse(r.coverage_gaps).includes("git_objects_pending")));
     assert.throws(() => DB.execute([DB.prepare("UPDATE snapshots SET body='tampered'")]));
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test("read-only run view requires an explicit repository allowlist", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "public-run-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    const env = {DB, GITHUB_WEBHOOK_SECRET: "local-test-only", INSTALLATION_REPOSITORIES: '{"10":[20]}'};
+    const event = fixture();
+    event.pull_request.body = "fixture prompt text which must stay private";
+    const {snapshot_id} = await (await send(env, event)).json() as {snapshot_id: string};
+    const run = "https://local/runs/" + snapshot_id;
+    assert.equal((await fetchWorker(new Request(run), env)).status, 404);
+    const publicEnv = {...env, PUBLIC_RUN_REPOSITORY_IDS: "[20]"};
+    const response = await fetchWorker(new Request(run), publicEnv);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const html = await response.text();
+    assert.match(html, /Pull request #1/);
+    assert.match(html, /pending/);
+    assert.doesNotMatch(html, /fixture prompt text/);
+    assert.equal((await fetchWorker(new Request(run, {method: "POST"}), publicEnv)).status, 404);
+    assert.equal((await fetchWorker(new Request("https://local/"), env)).status, 200);
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test("only the operator can advance Stop and Resume epochs", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "operator-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    const env = {DB, GITHUB_WEBHOOK_SECRET: "local-test-only", INSTALLATION_REPOSITORIES: '{"10":[20]}',
+      STOP_TOKEN: "fixture-operator"};
+    const command = (path: string, token?: string) => fetchWorker(new Request(`https://local/operator/${path}`, {
+      method: "POST", headers: token ? {authorization: "Bearer " + token} : {},
+    }), env);
+    assert.equal((await command("stop")).status, 401);
+    assert.equal((await command("stop", "wrong")).status, 401);
+    await send(env, fixture(), "before-stop");
+    assert.deepEqual(await (await command("stop", env.STOP_TOKEN)).json(), {stopped: true, stop_epoch: 1});
+    await send(env, fixture(), "during-stop");
+    assert.deepEqual(await (await command("resume", env.STOP_TOKEN)).json(), {stopped: false, stop_epoch: 2});
+    await send(env, fixture(), "after-resume");
+    assert.deepEqual(DB.execute([DB.prepare("SELECT status FROM outbox ORDER BY rowid")])[0],
+      [{status: "cancelled"}, {status: "cancelled"}, {status: "pending"}]);
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test("queue wakeup carries only a durable delivery ID and can be retried", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "queue-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    let fail = true;
+    const messages: unknown[] = [];
+    const env = {DB, GITHUB_WEBHOOK_SECRET: "local-test-only", INSTALLATION_REPOSITORIES: '{"10":[20]}',
+      REVIEW_QUEUE: {async send(message: {delivery_id: string}) {
+        const row = await DB.prepare("SELECT status FROM outbox WHERE delivery_id=?")
+          .bind(message.delivery_id).first<{status: string}>();
+        assert.equal(row?.status, "pending");
+        if (fail) throw new Error("controlled queue failure");
+        messages.push(message);
+      }}};
+    assert.equal((await send(env, fixture(), "queued")).status, 503);
+    fail = false;
+    assert.equal((await send(env, fixture(), "queued")).status, 200);
+    assert.deepEqual(messages, [{delivery_id: "queued"}]);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

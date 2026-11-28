@@ -48,8 +48,10 @@ class State:
         self.db.execute("PRAGMA journal_mode=WAL")
         root = Path(__file__).resolve().parents[2]
         self.db.executescript((root / "migrations/0001.sql").read_text())
+        self.db.executescript((root / "migrations/0001.sql").read_text())
         self.db.executescript((root / "migrations/0002.sql").read_text())
         self.db.executescript((root / "migrations/0003.sql").read_text())
+        self.db.executescript((root / "migrations/0004.sql").read_text())
 
     @contextmanager
     def transaction(self):
@@ -89,8 +91,16 @@ class State:
             (run, version, kind, canonical(payload).decode(), prev, digest(data), stamp),
         )
 
-    def enqueue(self, pr_key, delivery, snapshot_id, *, predecessor=None):
+    def enqueue(self, pr_key, delivery, snapshot_id, *, predecessor=None, from_outbox=False):
         with self.transaction():
+            if from_outbox:
+                wakeup = self.db.execute(
+                    "SELECT status FROM outbox WHERE delivery_id=?", (delivery,)
+                ).fetchone()
+                if not wakeup or wakeup["status"] not in {"pending", "consumed"}:
+                    raise Denied("outbox entry was revoked or missing")
+            if self.db.execute("SELECT stopped FROM control").fetchone()[0]:
+                raise Denied("coordinator stopped")
             existing = self.db.execute(
                 "SELECT * FROM versions WHERE delivery_id=?", (delivery,)
             ).fetchone()
@@ -412,18 +422,20 @@ class State:
 
     def stop(self):
         with self.transaction():
-            self.db.execute("UPDATE control SET stopped=1,stop_epoch=stop_epoch+1")
-            self.db.execute("UPDATE requests SET status='cancelled',actual=0 WHERE status='intent'")
-            self.db.execute("UPDATE versions SET state='STOPPED' WHERE state='QUEUED'")
-            self.db.execute(
-                "UPDATE versions SET state='STOPPING' WHERE state NOT IN "
-                "('DONE','PARTIAL','ERROR','STOPPED','ARCHIVE','RECONCILING')"
-            )
+            changed = self.db.execute(
+                "UPDATE control SET stopped=1,stop_epoch=stop_epoch+1 WHERE stopped=0"
+            ).rowcount
+            if not changed:
+                return
             self.event("stop", {"reason": "authenticated controller invocation"})
 
     def resume(self):
         with self.transaction():
-            self.db.execute("UPDATE control SET stopped=0,stop_epoch=stop_epoch+1")
+            changed = self.db.execute(
+                "UPDATE control SET stopped=0,stop_epoch=stop_epoch+1 WHERE stopped=1"
+            ).rowcount
+            if not changed:
+                return
             self.event("resume", {"scope": "new work only; old epochs remain invalid"})
 
     def audit(self):
@@ -457,6 +469,7 @@ class State:
             delivery_id,
             row["snapshot_id"],
             predecessor=predecessor,
+            from_outbox=True,
         )
         with self.transaction():
             self.db.execute(

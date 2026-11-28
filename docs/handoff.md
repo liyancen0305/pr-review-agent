@@ -185,3 +185,26 @@ on a second dispatch and made no write. The resulting signed App commit is
 and fixed to the fixture PR and file. General webhook-driven deployment and
 live Stop integration are later stages. The P05 stage check independently
 reads the commit and both run logs from GitHub.
+
+## P06 local deployment and Stop handoff
+
+The Worker serves signed webhook intake, a public homepage, and allowlisted
+read-only version pages. Worker Stop and Resume share the coordinator's
+durable control epoch. Stop revokes queued intake and unsent requests,
+records cancellation intents, and preserves unresolved writes. Resume
+admits fresh work without reviving revoked work.
+
+Local Wrangler applied migrations 0001–0004 and served a signed webhook,
+public run view, denied anonymous Stop, and authenticated Stop and Resume
+against its D1 and Queue bindings. Its local config omits Workers AI to
+avoid Wrangler's remote AI proxy. The deployment bundle includes the AI
+binding and the exact owner-verified model IDs. A clean candidate tree
+passed setup and the keyless demo, which emitted a real temporary Git
+commit and local traces.
+
+T28 observed actual local process termination. T48 used a controlled
+writer response and verified replay suppression, stale-permit rejection,
+and reconciliation against the original run. Live Cloudflare resources,
+the hosted queue consumer, remote cancellation, and the live Stop race
+remain BLOCKED-deferred-to-P12. README.md documents the operator-owned
+deployment settings and the existing GitHub App format receipt.
