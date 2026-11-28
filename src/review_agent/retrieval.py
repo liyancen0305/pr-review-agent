@@ -31,6 +31,7 @@ class Corpus:
             raise UnavailableEvidence("snapshot digest mismatch")
         self.repository = snapshot["repository_id"]
         self.head = snapshot["head"]
+        self.tree = snapshot["tree"]
         linked_requirements = frozenset(linked_requirements)
         self.scope = digest(sorted(linked_requirements))
         self.gaps = list(snapshot["coverage_gaps"])

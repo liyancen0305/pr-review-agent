@@ -50,7 +50,8 @@ def validate(role, result, count=1):
     if not isinstance(result.get("question"), str):
         raise ValueError("question required")
     if role == "deep" and result["action"] == "propose_patch":
-        for key in ("code", "test"):
+        fields = ("test_patch", "code_patch") if "test_patch" in result else ("code", "test")
+        for key in fields:
             if not isinstance(result.get(key), str) or len(result[key]) > 32000:
                 raise ValueError("bounded source and test strings required")
     return result

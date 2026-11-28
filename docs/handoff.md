@@ -243,3 +243,20 @@ T05, T37, and T24 development controls exercise opposite behavior,
 unverified omissions, and foreign citations. The live model's routing
 quality and metered use remain unmeasured. The hosted worker still needs
 the orchestration adapter before it can run this path from a real webhook.
+
+## P09 bounded investigation
+
+The local investigation preserves the P08 snapshot, open claims and
+evidence. It bounds the default to three rounds and extends only for a new
+authorized dependency, up to five. It stops on repeated reads, unavailable
+or invalid proposals, and the time or budget cap. Patch proposals and test
+plans remain pending until the independent verifier sees matching signed
+evidence. The comparison checks the same test bytes and behavior on the
+original tree and revised tree, then requires passing candidate regressions.
+
+The T43 real local control executes identical test bytes on implementations
+that both return success. Only the correct candidate persists the update
+from 12 to 20. The controller rereads the stored value outside the
+subprocess. Test-only and still-failing candidate outcomes also have
+protocol controls. Development artifacts carry no permission to publish.
+Live model generation and the hosted test gateway remain unverified.
