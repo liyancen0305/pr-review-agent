@@ -1,0 +1,56 @@
+{
+  "test": "tests/unit/test_state.py::test_audit_truncated_tail_against_external_seal",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "1c570921-de05-4311-a49f-5b02d1a2ed5a",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "e0a8f0bae1515bfeecd4867b873b0978e9b1ddbae11a76413241389d9d027ffb",
+      "time": 1795899701.4218056
+    },
+    {
+      "seq": 2,
+      "run_id": "84299bba-747e-49dc-9c16-401130f5ef31",
+      "version_id": "1c570921-de05-4311-a49f-5b02d1a2ed5a",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "e0a8f0bae1515bfeecd4867b873b0978e9b1ddbae11a76413241389d9d027ffb",
+      "event_hash": "c5575fbc87391d146a31f805040a09962c17529d6253a9c600fd1d9ffd9da0cc",
+      "time": 1795899701.4246314
+    },
+    {
+      "seq": 3,
+      "run_id": "84299bba-747e-49dc-9c16-401130f5ef31",
+      "version_id": "1c570921-de05-4311-a49f-5b02d1a2ed5a",
+      "kind": "sealed",
+      "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"known partial; no pending requests\",\"snapshot\":\"snapshot-a\",\"to\":\"PARTIAL\"}",
+      "prev_hash": "c5575fbc87391d146a31f805040a09962c17529d6253a9c600fd1d9ffd9da0cc",
+      "event_hash": "11cd236dfa8c577bc941e87cfbd9d68d394cbfe14e0092b78c65fe59d4ff223d",
+      "time": 1795899701.4268017
+    }
+  ],
+  "requests": [],
+  "versions": [
+    {
+      "version_id": "1c570921-de05-4311-a49f-5b02d1a2ed5a",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "PARTIAL",
+      "run_id": "84299bba-747e-49dc-9c16-401130f5ef31",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899731.4244003,
+      "started_at": 1795899701.424402
+    }
+  ],
+  "chain_head": "11cd236dfa8c577bc941e87cfbd9d68d394cbfe14e0092b78c65fe59d4ff223d"
+}

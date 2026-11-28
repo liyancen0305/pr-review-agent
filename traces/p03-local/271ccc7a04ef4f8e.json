@@ -1,0 +1,46 @@
+{
+  "test": "tests/unit/test_state.py::test_lost_outbox_wakeup_redrives_durable_intake",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "09fe60c0-cc3d-4ab0-8a51-23325dba3711",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"signed-delivery\",\"ordinal\":1,\"snapshot\":\"snap\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "5928237ea7e00aecb3ec2820fcc03b6d02157af775b69a08d799ef4399cb4e25",
+      "time": 1795899701.5055718
+    },
+    {
+      "seq": 2,
+      "run_id": "e36eec6a-c862-4454-8971-691d3c3a68dc",
+      "version_id": "09fe60c0-cc3d-4ab0-8a51-23325dba3711",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "5928237ea7e00aecb3ec2820fcc03b6d02157af775b69a08d799ef4399cb4e25",
+      "event_hash": "5cf4d11c8102399c7ee43533c276f63d37bcfc188cec8e5b308019d7eed9c934",
+      "time": 1795899701.509962
+    }
+  ],
+  "requests": [],
+  "versions": [
+    {
+      "version_id": "09fe60c0-cc3d-4ab0-8a51-23325dba3711",
+      "delivery_id": "signed-delivery",
+      "pr_key": "20/1",
+      "version_no": 1,
+      "snapshot_id": "snap",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "e36eec6a-c862-4454-8971-691d3c3a68dc",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899731.5097854,
+      "started_at": 1795899701.5097868
+    }
+  ],
+  "chain_head": "5cf4d11c8102399c7ee43533c276f63d37bcfc188cec8e5b308019d7eed9c934"
+}

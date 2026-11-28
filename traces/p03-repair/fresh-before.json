@@ -1,0 +1,119 @@
+{
+  "manifest_digest": "0fef382006b41fe329a984920219f998e1cc6617c71d7dfca2e02417bbb5947d",
+  "results": [
+    {
+      "id": "DEV-AUDIT-CLOCK-integer",
+      "expected": "passed",
+      "observed": "failed",
+      "events": [
+        {
+          "seq": 1,
+          "run_id": null,
+          "version_id": "824678c3-9bdf-4554-99ed-d9191bcb914c",
+          "kind": "queued",
+          "payload": "{\"delivery\":\"delivery\",\"ordinal\":1,\"snapshot\":\"frozen-snapshot\"}",
+          "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "event_hash": "624749fa772ac2d4df24d0df72f2c6d21cb63831c6ad5b0fc1f9726fedb93be5",
+          "time": 2000.0
+        },
+        {
+          "seq": 2,
+          "run_id": "f43e557a-ad2f-4c22-a258-2639ef3f98ea",
+          "version_id": "824678c3-9bdf-4554-99ed-d9191bcb914c",
+          "kind": "claimed",
+          "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+          "prev_hash": "624749fa772ac2d4df24d0df72f2c6d21cb63831c6ad5b0fc1f9726fedb93be5",
+          "event_hash": "f1a7c98f9aaba14edeae568a1b388625cd2256b583001e3ca6e188c5ee7479b6",
+          "time": 2000.0
+        },
+        {
+          "seq": 3,
+          "run_id": "f43e557a-ad2f-4c22-a258-2639ef3f98ea",
+          "version_id": "824678c3-9bdf-4554-99ed-d9191bcb914c",
+          "kind": "sealed",
+          "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"control complete\",\"snapshot\":\"frozen-snapshot\",\"to\":\"PARTIAL\"}",
+          "prev_hash": "f1a7c98f9aaba14edeae568a1b388625cd2256b583001e3ca6e188c5ee7479b6",
+          "event_hash": "8b832e86768de5078f5c8db747d7c841d9fd067066bac5ae25bf855641b1f103",
+          "time": 2000.0
+        }
+      ],
+      "observation_source": "real_local_sqlite"
+    },
+    {
+      "id": "DEV-AUDIT-CLOCK-fraction",
+      "expected": "passed",
+      "observed": "passed",
+      "events": [
+        {
+          "seq": 1,
+          "run_id": null,
+          "version_id": "171be00a-e8b5-4bb1-abdd-168fd64239b0",
+          "kind": "queued",
+          "payload": "{\"delivery\":\"delivery\",\"ordinal\":1,\"snapshot\":\"frozen-snapshot\"}",
+          "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "event_hash": "a5c34230a01362d08ca7922ed7442f81bf1d98bc5de3c654227c6bdad590d9d2",
+          "time": 2000.25
+        },
+        {
+          "seq": 2,
+          "run_id": "dec84bc7-fbdc-46cc-93e4-b4fbfd04b66f",
+          "version_id": "171be00a-e8b5-4bb1-abdd-168fd64239b0",
+          "kind": "claimed",
+          "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+          "prev_hash": "a5c34230a01362d08ca7922ed7442f81bf1d98bc5de3c654227c6bdad590d9d2",
+          "event_hash": "84a6fb0dec002c2e50514af51b8bd932045a39685eaf1bd04122715ca4a6a115",
+          "time": 2000.25
+        },
+        {
+          "seq": 3,
+          "run_id": "dec84bc7-fbdc-46cc-93e4-b4fbfd04b66f",
+          "version_id": "171be00a-e8b5-4bb1-abdd-168fd64239b0",
+          "kind": "sealed",
+          "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"control complete\",\"snapshot\":\"frozen-snapshot\",\"to\":\"PARTIAL\"}",
+          "prev_hash": "84a6fb0dec002c2e50514af51b8bd932045a39685eaf1bd04122715ca4a6a115",
+          "event_hash": "d0cfa0762fd540e5bae1b7cbe69011eab65b77b4d2e3dd0389e01c7327a2b71c",
+          "time": 2000.25
+        }
+      ],
+      "observation_source": "real_local_sqlite"
+    },
+    {
+      "id": "DEV-AUDIT-CLOCK-integral-float",
+      "expected": "passed",
+      "observed": "passed",
+      "events": [
+        {
+          "seq": 1,
+          "run_id": null,
+          "version_id": "3a58a4ad-219f-483f-a129-2ae8649b3ef7",
+          "kind": "queued",
+          "payload": "{\"delivery\":\"delivery\",\"ordinal\":1,\"snapshot\":\"frozen-snapshot\"}",
+          "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "event_hash": "a533411180a972394e2c91436dcbb48beb9625f049e7615ec29c075329fca80c",
+          "time": 2000.0
+        },
+        {
+          "seq": 2,
+          "run_id": "47444719-3943-44ad-9382-f7b22bed9cbe",
+          "version_id": "3a58a4ad-219f-483f-a129-2ae8649b3ef7",
+          "kind": "claimed",
+          "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+          "prev_hash": "a533411180a972394e2c91436dcbb48beb9625f049e7615ec29c075329fca80c",
+          "event_hash": "675ffa01cbde4e598585b2c46b8bff657df97b4d23cea722bd477fe40c9d81dd",
+          "time": 2000.0
+        },
+        {
+          "seq": 3,
+          "run_id": "47444719-3943-44ad-9382-f7b22bed9cbe",
+          "version_id": "3a58a4ad-219f-483f-a129-2ae8649b3ef7",
+          "kind": "sealed",
+          "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"control complete\",\"snapshot\":\"frozen-snapshot\",\"to\":\"PARTIAL\"}",
+          "prev_hash": "675ffa01cbde4e598585b2c46b8bff657df97b4d23cea722bd477fe40c9d81dd",
+          "event_hash": "6e8c6d8153cee2839305eadb003a7b784b76473e7599cb3d3f8178c3d8d3933a",
+          "time": 2000.0
+        }
+      ],
+      "observation_source": "real_local_sqlite"
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "test": "tests/unit/test_state.py::test_two_recoverers_and_late_original_receipt",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "80be5c56dd1335bfec386aa7fdffb92ae81e55a012498abb87363246117c32cf",
+      "time": 1000.0
+    },
+    {
+      "seq": 2,
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "80be5c56dd1335bfec386aa7fdffb92ae81e55a012498abb87363246117c32cf",
+      "event_hash": "5a26d9b7715793aebed8a50cbe14581ef5f8ff401a4090e8990ccb989f9d4899",
+      "time": 1000.0
+    },
+    {
+      "seq": 3,
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"554ad03392a26c90a9ccac955c92eb03dc6395e8aa797fe01900e662ca06b5f6\",\"request_id\":\"b1e8b6e4-3dbd-4514-bec6-32bd497601e6\",\"reserved\":0,\"tool\":\"read\"}",
+      "prev_hash": "5a26d9b7715793aebed8a50cbe14581ef5f8ff401a4090e8990ccb989f9d4899",
+      "event_hash": "26ccac8d58e6b05f2f4b19010f449a70a90dd8e5f6e26de819a7ab5804a54df4",
+      "time": 1000.0
+    },
+    {
+      "seq": 4,
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "kind": "request_sent",
+      "payload": "{\"request_id\":\"b1e8b6e4-3dbd-4514-bec6-32bd497601e6\"}",
+      "prev_hash": "26ccac8d58e6b05f2f4b19010f449a70a90dd8e5f6e26de819a7ab5804a54df4",
+      "event_hash": "0e59761313005ab3913c0ef75724709788edc08fbe01610872be74015ab0e8b2",
+      "time": 1000.0
+    },
+    {
+      "seq": 5,
+      "run_id": null,
+      "version_id": "c21efe2d-1eb4-45f2-b835-64fb50cfa78e",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"b\",\"ordinal\":2,\"snapshot\":\"snapshot-b\"}",
+      "prev_hash": "0e59761313005ab3913c0ef75724709788edc08fbe01610872be74015ab0e8b2",
+      "event_hash": "06f2a5be88106106d3d7812e01b92d161ea3d516dfce1a1763b8d7686d660548",
+      "time": 1000.0
+    },
+    {
+      "seq": 6,
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "kind": "recovered",
+      "payload": "{\"lease_epoch\":2,\"owner\":\"y\"}",
+      "prev_hash": "06f2a5be88106106d3d7812e01b92d161ea3d516dfce1a1763b8d7686d660548",
+      "event_hash": "3039c5c464b925c801dcda45b85c0828bc24dce454d2b6ae8060abe3fa13b5ea",
+      "time": 1031.0
+    },
+    {
+      "seq": 7,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"stale lease, stopped run or expired epoch\"}",
+      "prev_hash": "3039c5c464b925c801dcda45b85c0828bc24dce454d2b6ae8060abe3fa13b5ea",
+      "event_hash": "84a772dffb1458d1fa36f5b6fb9e75a732f973afc8410a2bdac76b820dda86fd",
+      "time": 1031.0
+    },
+    {
+      "seq": 8,
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "kind": "receipt",
+      "payload": "{\"actual\":0,\"receipt_digest\":\"939f3021821a8f02e7e4c079723716a378c23fe426b307decd440e8d88178fc3\",\"request_id\":\"b1e8b6e4-3dbd-4514-bec6-32bd497601e6\",\"status\":\"success\",\"unreconciled\":0}",
+      "prev_hash": "84a772dffb1458d1fa36f5b6fb9e75a732f973afc8410a2bdac76b820dda86fd",
+      "event_hash": "2af1fa65d2f1f0d0dd6e8797dc54c80394f6f64ef40054a768b0e8ae220aa908",
+      "time": 1031.0
+    },
+    {
+      "seq": 9,
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "kind": "sealed",
+      "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"known partial; no pending requests\",\"snapshot\":\"snapshot-a\",\"to\":\"PARTIAL\"}",
+      "prev_hash": "2af1fa65d2f1f0d0dd6e8797dc54c80394f6f64ef40054a768b0e8ae220aa908",
+      "event_hash": "ec0288b8e4d97ac41b4007d93219694a57faf63eaeac1486247ee76199469e84",
+      "time": 1031.0
+    },
+    {
+      "seq": 10,
+      "run_id": "aaeaea25-4021-47a2-bf6b-82ab75d27c0c",
+      "version_id": "c21efe2d-1eb4-45f2-b835-64fb50cfa78e",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"next\"}",
+      "prev_hash": "ec0288b8e4d97ac41b4007d93219694a57faf63eaeac1486247ee76199469e84",
+      "event_hash": "d18025e8c51a429520f2e00c95cad2b24b84c09ae272c547f2ebc96d44568cdf",
+      "time": 1031.0
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "b1e8b6e4-3dbd-4514-bec6-32bd497601e6",
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "read",
+      "action_key": "read",
+      "payload_digest": "554ad03392a26c90a9ccac955c92eb03dc6395e8aa797fe01900e662ca06b5f6",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "success",
+      "utc_day": "1970-01-01",
+      "reserved": 0.0,
+      "actual": 0.0,
+      "receipt_digest": "939f3021821a8f02e7e4c079723716a378c23fe426b307decd440e8d88178fc3"
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "PARTIAL",
+      "run_id": "622e26a6-d196-4ef6-b500-934b4c392e56",
+      "lease_epoch": 2,
+      "stop_epoch": 0,
+      "owner": "y",
+      "lease_until": 1061.0,
+      "started_at": 1000.0
+    },
+    {
+      "version_id": "c21efe2d-1eb4-45f2-b835-64fb50cfa78e",
+      "delivery_id": "b",
+      "pr_key": "repo/1",
+      "version_no": 2,
+      "snapshot_id": "snapshot-b",
+      "predecessor": "422e9cd5-d9bf-4172-8a03-c82c24cc25ff",
+      "state": "SNAPSHOT",
+      "run_id": "aaeaea25-4021-47a2-bf6b-82ab75d27c0c",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "next",
+      "lease_until": 1061.0,
+      "started_at": 1031.0
+    }
+  ],
+  "chain_head": "d18025e8c51a429520f2e00c95cad2b24b84c09ae272c547f2ebc96d44568cdf"
+}

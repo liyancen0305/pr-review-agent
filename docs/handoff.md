@@ -50,3 +50,19 @@ blocked. This registry is a public-contract scaffold, not 48 executed groups.
 P02 local check result: 28/28 Python checks and 7/7 Worker checks passed, plus
 TypeScript typechecking, Ruff lint and formatting. Trace: `traces/p02-local/check.json`.
 Future stage inputs and live effects remain explicitly planned/unmeasured.
+
+P03 local gate: 49 Python checks plus 7 Worker checks. Durable FIFO leases,
+bounded retries, per-run/day reservations, unknown-charge retention, outbox redrive,
+append-only chained events and stop epochs are exercised with real SQLite clients.
+External tool replies in state tests are explicitly controlled development inputs.
+No cloud D1 concurrency, provider charge or live write is claimed.
+
+Audit replay exposed an integer/REAL timestamp mismatch. Source normalization
+improved the frozen old Python cohort from 43/46 to 46/46 strict passes and a fresh
+cohort from 2/3 to 3/3. See `traces/p03-repair/metrics-comparison.md`; both cohorts
+and the baseline reconstruction patch are preserved. The three fresh cases remain
+regressions. State event exports are in `traces/p03-local/`.
+
+P04 next: independent CI matching, signed receipts and a protected container runner.
+The local host still denies user/network namespaces and has no Docker executable.
+A required real container execution must not be replaced with a simulated pass.

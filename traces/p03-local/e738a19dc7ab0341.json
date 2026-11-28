@@ -1,0 +1,66 @@
+{
+  "test": "tests/unit/test_state.py::test_required_snapshot_and_transition",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "e3d547ca-be50-43f0-a322-aa4bdc9e84d5",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "503578af723d4ff43d14c680668878078336edc8b8301e6bf61b4690d13afb97",
+      "time": 1795899701.1236234
+    },
+    {
+      "seq": 2,
+      "run_id": "b0b92430-c48a-445f-9d15-b981317aacf6",
+      "version_id": "e3d547ca-be50-43f0-a322-aa4bdc9e84d5",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "503578af723d4ff43d14c680668878078336edc8b8301e6bf61b4690d13afb97",
+      "event_hash": "354f98b3aa4e996c59d30958435b01d14ef8560500ae65231b2a3ba7bce6e0ee",
+      "time": 1795899701.1269662
+    },
+    {
+      "seq": 3,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"invalid transition or input digest\"}",
+      "prev_hash": "354f98b3aa4e996c59d30958435b01d14ef8560500ae65231b2a3ba7bce6e0ee",
+      "event_hash": "b6c2d5f765362c0a1d7446373bcff6d729ab54e6272b6e88a41530675a28df76",
+      "time": 1795899701.141113
+    },
+    {
+      "seq": 4,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"invalid transition or input digest\"}",
+      "prev_hash": "b6c2d5f765362c0a1d7446373bcff6d729ab54e6272b6e88a41530675a28df76",
+      "event_hash": "f8bc850afb5ec39e5699757d45c2ccb9c657d34842ed4daaae68714de1f9c750",
+      "time": 1795899701.1434064
+    }
+  ],
+  "requests": [],
+  "versions": [
+    {
+      "version_id": "e3d547ca-be50-43f0-a322-aa4bdc9e84d5",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "b0b92430-c48a-445f-9d15-b981317aacf6",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899731.1267228,
+      "started_at": 1795899701.1267242
+    }
+  ],
+  "chain_head": "f8bc850afb5ec39e5699757d45c2ccb9c657d34842ed4daaae68714de1f9c750"
+}

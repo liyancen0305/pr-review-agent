@@ -1,0 +1,104 @@
+{
+  "test": "tests/unit/test_state.py::test_recovery_revokes_unsent_but_keeps_sent",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "e2679e61c624fcbdccf256cf621db65a2909e15b88dd6d15843bfff2be2b9ed1",
+      "time": 1000.0
+    },
+    {
+      "seq": 2,
+      "run_id": "c19e5bc1-3792-40e4-b21d-83d0aaec51cb",
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "e2679e61c624fcbdccf256cf621db65a2909e15b88dd6d15843bfff2be2b9ed1",
+      "event_hash": "7c1c942c8cca00d94c1f6f5ad01a1d5c13d189016e8244326b5d09f639c24de7",
+      "time": 1000.0
+    },
+    {
+      "seq": 3,
+      "run_id": "c19e5bc1-3792-40e4-b21d-83d0aaec51cb",
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\",\"request_id\":\"b2487056-8b8f-4955-8fe9-c70d7f698689\",\"reserved\":0,\"tool\":\"read\"}",
+      "prev_hash": "7c1c942c8cca00d94c1f6f5ad01a1d5c13d189016e8244326b5d09f639c24de7",
+      "event_hash": "d035ad41b57651f403a71f64d6ce0292b8cac6964248bc7e3490cffa01fec4ed",
+      "time": 1000.0
+    },
+    {
+      "seq": 4,
+      "run_id": "c19e5bc1-3792-40e4-b21d-83d0aaec51cb",
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "kind": "recovery_revoked_unsent",
+      "payload": "{\"requests\":[\"b2487056-8b8f-4955-8fe9-c70d7f698689\"]}",
+      "prev_hash": "d035ad41b57651f403a71f64d6ce0292b8cac6964248bc7e3490cffa01fec4ed",
+      "event_hash": "de3a4d34b409ed4c1464dffb033ba1728450fd8c310d065356d8c4a4aac87659",
+      "time": 1031.0
+    },
+    {
+      "seq": 5,
+      "run_id": "c19e5bc1-3792-40e4-b21d-83d0aaec51cb",
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "kind": "recovered",
+      "payload": "{\"lease_epoch\":2,\"owner\":\"new\"}",
+      "prev_hash": "de3a4d34b409ed4c1464dffb033ba1728450fd8c310d065356d8c4a4aac87659",
+      "event_hash": "1264a1ada77907b9f310b7b06a0c2252f3bb5db9362f8165c330f5c4be69a5bd",
+      "time": 1031.0
+    },
+    {
+      "seq": 6,
+      "run_id": "c19e5bc1-3792-40e4-b21d-83d0aaec51cb",
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "kind": "sealed",
+      "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"known partial; no pending requests\",\"snapshot\":\"snapshot-a\",\"to\":\"PARTIAL\"}",
+      "prev_hash": "1264a1ada77907b9f310b7b06a0c2252f3bb5db9362f8165c330f5c4be69a5bd",
+      "event_hash": "0e311c99fbd28791a3123e5fb62af916a05df10ad4a3570719cb6d30221081c9",
+      "time": 1031.0
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "b2487056-8b8f-4955-8fe9-c70d7f698689",
+      "run_id": "c19e5bc1-3792-40e4-b21d-83d0aaec51cb",
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "read",
+      "action_key": "unsent",
+      "payload_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "cancelled",
+      "utc_day": "1970-01-01",
+      "reserved": 0.0,
+      "actual": 0.0,
+      "receipt_digest": null
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "94b8e056-796c-4a3d-802c-dbe3c391d25c",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "PARTIAL",
+      "run_id": "c19e5bc1-3792-40e4-b21d-83d0aaec51cb",
+      "lease_epoch": 2,
+      "stop_epoch": 0,
+      "owner": "new",
+      "lease_until": 1061.0,
+      "started_at": 1000.0
+    }
+  ],
+  "chain_head": "0e311c99fbd28791a3123e5fb62af916a05df10ad4a3570719cb6d30221081c9"
+}

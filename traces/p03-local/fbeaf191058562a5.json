@@ -1,0 +1,94 @@
+{
+  "test": "tests/unit/test_state.py::test_foreign_version_and_unsent_receipts_denied",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "a17b6db1-0e97-425a-835d-2b107f5e89a3",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "dba42d9374524478042b6235cb5ee23eba03c74dfadf0c47ca1b9f199d30631a",
+      "time": 1795899701.0083368
+    },
+    {
+      "seq": 2,
+      "run_id": "efcbba4c-6d97-4976-89b0-7ff821f9ac46",
+      "version_id": "a17b6db1-0e97-425a-835d-2b107f5e89a3",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "dba42d9374524478042b6235cb5ee23eba03c74dfadf0c47ca1b9f199d30631a",
+      "event_hash": "d64b2aa3f79a221df9090765147313a356b7bc8ddb1fa59f91cd81a341aab716",
+      "time": 1795899701.011152
+    },
+    {
+      "seq": 3,
+      "run_id": "efcbba4c-6d97-4976-89b0-7ff821f9ac46",
+      "version_id": "a17b6db1-0e97-425a-835d-2b107f5e89a3",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\",\"request_id\":\"f0686ff4-0b3c-4226-b691-fb95c9cef3cc\",\"reserved\":0,\"tool\":\"read\"}",
+      "prev_hash": "d64b2aa3f79a221df9090765147313a356b7bc8ddb1fa59f91cd81a341aab716",
+      "event_hash": "30ab5125fa8cb9ccd170817bd1505dc797eb11eab6d38da018b05d198f1d6fbe",
+      "time": 1795899701.0137591
+    },
+    {
+      "seq": 4,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"foreign receipt\"}",
+      "prev_hash": "30ab5125fa8cb9ccd170817bd1505dc797eb11eab6d38da018b05d198f1d6fbe",
+      "event_hash": "07807d02545a26654115e273b1b839722ee9d308971a72ce817e74868880445c",
+      "time": 1795899701.0162015
+    },
+    {
+      "seq": 5,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"receipt without dispatch or conflicting result\"}",
+      "prev_hash": "07807d02545a26654115e273b1b839722ee9d308971a72ce817e74868880445c",
+      "event_hash": "85bd487a4791521f66d00c8da1b197a427445376ce281cb3769703b25303fd71",
+      "time": 1795899701.0184746
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "f0686ff4-0b3c-4226-b691-fb95c9cef3cc",
+      "run_id": "efcbba4c-6d97-4976-89b0-7ff821f9ac46",
+      "version_id": "a17b6db1-0e97-425a-835d-2b107f5e89a3",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "read",
+      "action_key": "one",
+      "payload_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "intent",
+      "utc_day": "2026-11-28",
+      "reserved": 0.0,
+      "actual": null,
+      "receipt_digest": null
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "a17b6db1-0e97-425a-835d-2b107f5e89a3",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "efcbba4c-6d97-4976-89b0-7ff821f9ac46",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899731.0109553,
+      "started_at": 1795899701.010957
+    }
+  ],
+  "chain_head": "85bd487a4791521f66d00c8da1b197a427445376ce281cb3769703b25303fd71"
+}

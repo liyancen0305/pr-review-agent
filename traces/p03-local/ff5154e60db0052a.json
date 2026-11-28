@@ -1,0 +1,104 @@
+{
+  "test": "tests/unit/test_state.py::test_bounded_retry[business_assertion_failure-False]",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "483961e6-013d-44c0-95e1-0a3424b56ab4",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "e46e16932893b79bfe8d06c98291a80eb54b0aa1af541f2bc8575c7245b5af8b",
+      "time": 1795899700.7398205
+    },
+    {
+      "seq": 2,
+      "run_id": "36f02164-4685-4be3-839c-79abb54a723e",
+      "version_id": "483961e6-013d-44c0-95e1-0a3424b56ab4",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "e46e16932893b79bfe8d06c98291a80eb54b0aa1af541f2bc8575c7245b5af8b",
+      "event_hash": "a007b06effca552652be2465047a4b70b55591d01474fb2e1e30daa760dcaf65",
+      "time": 1795899700.7425685
+    },
+    {
+      "seq": 3,
+      "run_id": "36f02164-4685-4be3-839c-79abb54a723e",
+      "version_id": "483961e6-013d-44c0-95e1-0a3424b56ab4",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a\",\"request_id\":\"2236ffdd-cca3-43ef-95da-cdb8d889e6e7\",\"reserved\":5,\"tool\":\"sandbox\"}",
+      "prev_hash": "a007b06effca552652be2465047a4b70b55591d01474fb2e1e30daa760dcaf65",
+      "event_hash": "a805b2d0d8d9582f9509f32da4798fbab48557ad980ae69b8320a84d7ae552b1",
+      "time": 1795899700.7479036
+    },
+    {
+      "seq": 4,
+      "run_id": "36f02164-4685-4be3-839c-79abb54a723e",
+      "version_id": "483961e6-013d-44c0-95e1-0a3424b56ab4",
+      "kind": "request_sent",
+      "payload": "{\"request_id\":\"2236ffdd-cca3-43ef-95da-cdb8d889e6e7\"}",
+      "prev_hash": "a805b2d0d8d9582f9509f32da4798fbab48557ad980ae69b8320a84d7ae552b1",
+      "event_hash": "7923714b6df36eee9221944cfc778eefdca2aeb5c8866c2351cf853e5fcf0ee9",
+      "time": 1795899700.7532358
+    },
+    {
+      "seq": 5,
+      "run_id": "36f02164-4685-4be3-839c-79abb54a723e",
+      "version_id": "483961e6-013d-44c0-95e1-0a3424b56ab4",
+      "kind": "receipt",
+      "payload": "{\"actual\":1,\"receipt_digest\":\"729333c1576c1ec6d6b4d3a799c3f740a4462b381db2ec7c28373cf526522b2e\",\"request_id\":\"2236ffdd-cca3-43ef-95da-cdb8d889e6e7\",\"status\":\"business_assertion_failure\",\"unreconciled\":0}",
+      "prev_hash": "7923714b6df36eee9221944cfc778eefdca2aeb5c8866c2351cf853e5fcf0ee9",
+      "event_hash": "74109cd29e4e4847205d87595c82f1551aa2c7f03a2546b84ce5b736f1f33d85",
+      "time": 1795899700.7554584
+    },
+    {
+      "seq": 6,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"retry not authorized\"}",
+      "prev_hash": "74109cd29e4e4847205d87595c82f1551aa2c7f03a2546b84ce5b736f1f33d85",
+      "event_hash": "80a4ac2c6458c140426f2dabbeef78d3ed013b6c5f1269addc87ec340c2624ad",
+      "time": 1795899700.757984
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "2236ffdd-cca3-43ef-95da-cdb8d889e6e7",
+      "run_id": "36f02164-4685-4be3-839c-79abb54a723e",
+      "version_id": "483961e6-013d-44c0-95e1-0a3424b56ab4",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "sandbox",
+      "action_key": "first",
+      "payload_digest": "aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "business_assertion_failure",
+      "utc_day": "2026-11-28",
+      "reserved": 5.0,
+      "actual": 1.0,
+      "receipt_digest": "729333c1576c1ec6d6b4d3a799c3f740a4462b381db2ec7c28373cf526522b2e"
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "483961e6-013d-44c0-95e1-0a3424b56ab4",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "36f02164-4685-4be3-839c-79abb54a723e",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899730.7422628,
+      "started_at": 1795899700.742265
+    }
+  ],
+  "chain_head": "80a4ac2c6458c140426f2dabbeef78d3ed013b6c5f1269addc87ec340c2624ad"
+}

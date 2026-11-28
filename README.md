@@ -5,7 +5,7 @@ signed GitHub pull-request event. The author receives evidence, runnable tests,
 and proposed source fixes; automated branch writes are restricted to independently
 verified formatting. Semantic patches and tests remain author-applied.
 
-**Current status: P02 local pilot, intake and snapshots.** This is not yet a deployed review bot. The
+**Current status: P03 local pilot, intake, snapshots and coordination.** This is not yet a deployed review bot. The
 keyless pilot uses a labeled model double and real Linux subprocesses. Live model
 judgment, Neurons, deployment, PR effects, and formal acceptance are unmeasured.
 
@@ -20,7 +20,7 @@ git clone https://github.com/liyancen0305/pr-review-agent.git
 cd pr-review-agent
 make setup
 make demo
-make check STAGE=P02
+make check STAGE=P03
 ```
 
 `make demo` prints a JSON trace path. A successful record contains four real test

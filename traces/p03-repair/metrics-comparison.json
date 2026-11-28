@@ -1,0 +1,37 @@
+{
+  "observation_source": "real_local_sqlite_and_pytest",
+  "baseline_state_sha256": "2ed4b58ee38aa3e7bfd6dfe4ee37c80ec45fb4c7a3be6a4da8c3d0d67e7878e5",
+  "candidate_state_sha256": "09d17d58a4432b43b5c3932a0962955dc5f6df7174530bcb973fec2358e17cc5",
+  "existing": {
+    "before": {
+      "passed": 43,
+      "executed": 46,
+      "case_errors": 3
+    },
+    "after": {
+      "passed": 46,
+      "executed": 46,
+      "case_errors": 0
+    },
+    "delta_percentage_points": 6.521739130434782,
+    "improved": 3,
+    "tied": 43,
+    "regressed": 0
+  },
+  "fresh": {
+    "before": {
+      "passed": 2,
+      "executed": 3
+    },
+    "after": {
+      "passed": 3,
+      "executed": 3
+    },
+    "delta_percentage_points": 33.333333333333336,
+    "improved": 1,
+    "tied": 2,
+    "regressed": 0
+  },
+  "model_quality": "unmeasured",
+  "live_cost": "unmeasured"
+}

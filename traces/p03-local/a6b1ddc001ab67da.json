@@ -1,0 +1,76 @@
+{
+  "test": "tests/unit/test_state.py::test_active_time_limit_includes_recovery",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "cd27b8a6-a09c-4855-b5e0-76ec74719685",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "44946fef07d072c55e9e5c85ceda1a13719b40772edde1424611507982775e28",
+      "time": 1000.0
+    },
+    {
+      "seq": 2,
+      "run_id": "ecf6eec0-4ea0-4315-8a46-1926830e1375",
+      "version_id": "cd27b8a6-a09c-4855-b5e0-76ec74719685",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "44946fef07d072c55e9e5c85ceda1a13719b40772edde1424611507982775e28",
+      "event_hash": "b5b51af6a5fa90befb557181f74911dd531e63a61084fbd2e61c9d12dfd6c7b7",
+      "time": 1000.0
+    },
+    {
+      "seq": 3,
+      "run_id": "ecf6eec0-4ea0-4315-8a46-1926830e1375",
+      "version_id": "cd27b8a6-a09c-4855-b5e0-76ec74719685",
+      "kind": "recovered",
+      "payload": "{\"lease_epoch\":2,\"owner\":\"recovery\"}",
+      "prev_hash": "b5b51af6a5fa90befb557181f74911dd531e63a61084fbd2e61c9d12dfd6c7b7",
+      "event_hash": "92f0818c13caa477481fece4e5b311368acb197294bc6a6d0265bf639feb0e0c",
+      "time": 1300.0
+    },
+    {
+      "seq": 4,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"stale lease, stopped run or expired epoch\"}",
+      "prev_hash": "92f0818c13caa477481fece4e5b311368acb197294bc6a6d0265bf639feb0e0c",
+      "event_hash": "6e4e146aaa2ba2ceb917ea81a352e56adced71d04ce004a40429c8cb1552521d",
+      "time": 1300.0
+    },
+    {
+      "seq": 5,
+      "run_id": "ecf6eec0-4ea0-4315-8a46-1926830e1375",
+      "version_id": "cd27b8a6-a09c-4855-b5e0-76ec74719685",
+      "kind": "sealed",
+      "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"known partial; no pending requests\",\"snapshot\":\"snapshot-a\",\"to\":\"PARTIAL\"}",
+      "prev_hash": "6e4e146aaa2ba2ceb917ea81a352e56adced71d04ce004a40429c8cb1552521d",
+      "event_hash": "aee377e65d9e8c51f970bddfbdb24dccb131defa47fb458d44d8690000aaa77e",
+      "time": 1300.0
+    }
+  ],
+  "requests": [],
+  "versions": [
+    {
+      "version_id": "cd27b8a6-a09c-4855-b5e0-76ec74719685",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "PARTIAL",
+      "run_id": "ecf6eec0-4ea0-4315-8a46-1926830e1375",
+      "lease_epoch": 2,
+      "stop_epoch": 0,
+      "owner": "recovery",
+      "lease_until": 1330.0,
+      "started_at": 1000.0
+    }
+  ],
+  "chain_head": "aee377e65d9e8c51f970bddfbdb24dccb131defa47fb458d44d8690000aaa77e"
+}

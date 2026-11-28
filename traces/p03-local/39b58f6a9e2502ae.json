@@ -1,0 +1,114 @@
+{
+  "test": "tests/unit/test_state.py::test_duplicate_unknown_write_never_resends",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "788e040c-cc50-4b29-b232-e1a1f48d241f",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "70dbdd26a000ccc8ab83470f29568677b32578a573f485d413831c76817904a7",
+      "time": 1795899701.189886
+    },
+    {
+      "seq": 2,
+      "run_id": "67e4c5f7-70ea-4fe5-9a5c-25ffe2a7a7d5",
+      "version_id": "788e040c-cc50-4b29-b232-e1a1f48d241f",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "70dbdd26a000ccc8ab83470f29568677b32578a573f485d413831c76817904a7",
+      "event_hash": "95de1ef01c228dd044a6b14e444afdd8f1338a54fd801ecea0bad6c3d663354b",
+      "time": 1795899701.1953843
+    },
+    {
+      "seq": 3,
+      "run_id": "67e4c5f7-70ea-4fe5-9a5c-25ffe2a7a7d5",
+      "version_id": "788e040c-cc50-4b29-b232-e1a1f48d241f",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"beee2ef0e7d1acf38a3859573368a9272db935500112fe63093fd28b6ec3438d\",\"request_id\":\"e4bc42f7-5651-4d23-a4c3-3e2fb0caac28\",\"reserved\":0,\"tool\":\"write\"}",
+      "prev_hash": "95de1ef01c228dd044a6b14e444afdd8f1338a54fd801ecea0bad6c3d663354b",
+      "event_hash": "d26c1dcb9f1ff4cb1ed42727c8bea4be6f29131c36a4caa7c3e69193444160e1",
+      "time": 1795899701.198187
+    },
+    {
+      "seq": 4,
+      "run_id": "67e4c5f7-70ea-4fe5-9a5c-25ffe2a7a7d5",
+      "version_id": "788e040c-cc50-4b29-b232-e1a1f48d241f",
+      "kind": "request_sent",
+      "payload": "{\"request_id\":\"e4bc42f7-5651-4d23-a4c3-3e2fb0caac28\"}",
+      "prev_hash": "d26c1dcb9f1ff4cb1ed42727c8bea4be6f29131c36a4caa7c3e69193444160e1",
+      "event_hash": "c9faec09703a03d7a199770ce6acbd2a7c014f7bd664cc2f76558fb851247da1",
+      "time": 1795899701.2008142
+    },
+    {
+      "seq": 5,
+      "run_id": "67e4c5f7-70ea-4fe5-9a5c-25ffe2a7a7d5",
+      "version_id": "788e040c-cc50-4b29-b232-e1a1f48d241f",
+      "kind": "receipt",
+      "payload": "{\"actual\":null,\"receipt_digest\":\"511fd63fba2c546d0af3c5960981686cf39fad2ad28e2079a1b43ee8eae0c614\",\"request_id\":\"e4bc42f7-5651-4d23-a4c3-3e2fb0caac28\",\"status\":\"unknown\",\"unreconciled\":0.0}",
+      "prev_hash": "c9faec09703a03d7a199770ce6acbd2a7c014f7bd664cc2f76558fb851247da1",
+      "event_hash": "e32a08e4a1cb6e9b4a5fe9b9bf80122efb79081c3a3db59a79b5c6d2784180ec",
+      "time": 1795899701.2027943
+    },
+    {
+      "seq": 6,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"request cannot be sent\"}",
+      "prev_hash": "e32a08e4a1cb6e9b4a5fe9b9bf80122efb79081c3a3db59a79b5c6d2784180ec",
+      "event_hash": "53cbeaabcca0916f846c54275b10d4889c64fc3402700c18a2e45f33a59db90b",
+      "time": 1795899701.204789
+    },
+    {
+      "seq": 7,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"outstanding request prevents seal\"}",
+      "prev_hash": "53cbeaabcca0916f846c54275b10d4889c64fc3402700c18a2e45f33a59db90b",
+      "event_hash": "e2cb36890ee3009dfa79589b744cb2529ab789b40989c1d804bdc89062ee6c0b",
+      "time": 1795899701.2066689
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "e4bc42f7-5651-4d23-a4c3-3e2fb0caac28",
+      "run_id": "67e4c5f7-70ea-4fe5-9a5c-25ffe2a7a7d5",
+      "version_id": "788e040c-cc50-4b29-b232-e1a1f48d241f",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "write",
+      "action_key": "one-effect",
+      "payload_digest": "beee2ef0e7d1acf38a3859573368a9272db935500112fe63093fd28b6ec3438d",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "unknown",
+      "utc_day": "2026-11-28",
+      "reserved": 0.0,
+      "actual": null,
+      "receipt_digest": "511fd63fba2c546d0af3c5960981686cf39fad2ad28e2079a1b43ee8eae0c614"
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "788e040c-cc50-4b29-b232-e1a1f48d241f",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "67e4c5f7-70ea-4fe5-9a5c-25ffe2a7a7d5",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899731.1951716,
+      "started_at": 1795899701.195173
+    }
+  ],
+  "chain_head": "e2cb36890ee3009dfa79589b744cb2529ab789b40989c1d804bdc89062ee6c0b"
+}

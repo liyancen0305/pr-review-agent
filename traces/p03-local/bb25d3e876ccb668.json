@@ -1,0 +1,161 @@
+{
+  "test": "tests/unit/test_state.py::test_bounded_retry[timeout-True]",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "47e85d3ddba6b08c1168488b3b77d3de4094645531a2609647d70d3956309f53",
+      "time": 1795899700.5893984
+    },
+    {
+      "seq": 2,
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "47e85d3ddba6b08c1168488b3b77d3de4094645531a2609647d70d3956309f53",
+      "event_hash": "8533eedcfea2d9c9481233f27de0a5ed589df43c53484174a6301a631ad27377",
+      "time": 1795899700.5918925
+    },
+    {
+      "seq": 3,
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a\",\"request_id\":\"3d932387-ecd6-4d6a-8c87-a4408505739d\",\"reserved\":5,\"tool\":\"sandbox\"}",
+      "prev_hash": "8533eedcfea2d9c9481233f27de0a5ed589df43c53484174a6301a631ad27377",
+      "event_hash": "16db2c5ea2fe90383938fa383b007d443768db4baaf436de6905a5295d7d4848",
+      "time": 1795899700.5943134
+    },
+    {
+      "seq": 4,
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "request_sent",
+      "payload": "{\"request_id\":\"3d932387-ecd6-4d6a-8c87-a4408505739d\"}",
+      "prev_hash": "16db2c5ea2fe90383938fa383b007d443768db4baaf436de6905a5295d7d4848",
+      "event_hash": "6ef3cff77e6b6f624c9f974d5df685a22a53a2838e3898af4c70f59336138127",
+      "time": 1795899700.5966055
+    },
+    {
+      "seq": 5,
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "receipt",
+      "payload": "{\"actual\":1,\"receipt_digest\":\"fc4af5f0c670e433d679b9ee25ac39a16ddf42e0cb471fe66f903b57d66f799c\",\"request_id\":\"3d932387-ecd6-4d6a-8c87-a4408505739d\",\"status\":\"timeout\",\"unreconciled\":0}",
+      "prev_hash": "6ef3cff77e6b6f624c9f974d5df685a22a53a2838e3898af4c70f59336138127",
+      "event_hash": "54f5987dbf37573aaff3b1d4ff8ca11f779168f2780480cf437e5d49077b772d",
+      "time": 1795899700.5985994
+    },
+    {
+      "seq": 6,
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":2,\"parent\":\"3d932387-ecd6-4d6a-8c87-a4408505739d\",\"payload_digest\":\"aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a\",\"request_id\":\"75cddb35-e64c-46fe-90a8-116591e0aad7\",\"reserved\":5,\"tool\":\"sandbox\"}",
+      "prev_hash": "54f5987dbf37573aaff3b1d4ff8ca11f779168f2780480cf437e5d49077b772d",
+      "event_hash": "769f31707688c585a203a5a0e0428051c195d8bc72df3b35bfa6507f74d3a5a6",
+      "time": 1795899700.6016788
+    },
+    {
+      "seq": 7,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"retry not authorized\"}",
+      "prev_hash": "769f31707688c585a203a5a0e0428051c195d8bc72df3b35bfa6507f74d3a5a6",
+      "event_hash": "1ebee5175b7fd841b1fe489c59f1b046c7587314996208d387f223b5f52d8918",
+      "time": 1795899700.6071775
+    },
+    {
+      "seq": 8,
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "request_sent",
+      "payload": "{\"request_id\":\"75cddb35-e64c-46fe-90a8-116591e0aad7\"}",
+      "prev_hash": "1ebee5175b7fd841b1fe489c59f1b046c7587314996208d387f223b5f52d8918",
+      "event_hash": "04a29f08ad6a33e51580553ac427f1e9ae6eaf4f24c5fdfbdc5f8a754f75089b",
+      "time": 1795899700.6092231
+    },
+    {
+      "seq": 9,
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "kind": "receipt",
+      "payload": "{\"actual\":1,\"receipt_digest\":\"f70e6cc2f5e804471f3538203b38fdb2f7f2835503505db3cf85da761aee0d3d\",\"request_id\":\"75cddb35-e64c-46fe-90a8-116591e0aad7\",\"status\":\"timeout\",\"unreconciled\":0}",
+      "prev_hash": "04a29f08ad6a33e51580553ac427f1e9ae6eaf4f24c5fdfbdc5f8a754f75089b",
+      "event_hash": "dc8adcb80b25f180978b6623c76c30b3df3e74741067152f171ae393efca2a45",
+      "time": 1795899700.611251
+    },
+    {
+      "seq": 10,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"retry not authorized\"}",
+      "prev_hash": "dc8adcb80b25f180978b6623c76c30b3df3e74741067152f171ae393efca2a45",
+      "event_hash": "1a1dbecb1cd2940653c41516e495026a6ae4094bce3a9b55bbe17e2cae316a98",
+      "time": 1795899700.6131928
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "3d932387-ecd6-4d6a-8c87-a4408505739d",
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "sandbox",
+      "action_key": "first",
+      "payload_digest": "aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "timeout",
+      "utc_day": "2026-11-28",
+      "reserved": 5.0,
+      "actual": 1.0,
+      "receipt_digest": "fc4af5f0c670e433d679b9ee25ac39a16ddf42e0cb471fe66f903b57d66f799c"
+    },
+    {
+      "request_id": "75cddb35-e64c-46fe-90a8-116591e0aad7",
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "sandbox",
+      "action_key": "second",
+      "payload_digest": "aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a",
+      "attempt": 2,
+      "parent_request": "3d932387-ecd6-4d6a-8c87-a4408505739d",
+      "status": "timeout",
+      "utc_day": "2026-11-28",
+      "reserved": 5.0,
+      "actual": 1.0,
+      "receipt_digest": "f70e6cc2f5e804471f3538203b38fdb2f7f2835503505db3cf85da761aee0d3d"
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "57ef6f69-a301-4a61-82ca-9bf46fedd524",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "47efbead-35f1-4143-b5ce-4cef59c9a58f",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899730.5917182,
+      "started_at": 1795899700.5917196
+    }
+  ],
+  "chain_head": "1a1dbecb1cd2940653c41516e495026a6ae4094bce3a9b55bbe17e2cae316a98"
+}

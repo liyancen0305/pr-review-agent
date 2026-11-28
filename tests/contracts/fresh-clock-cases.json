@@ -1,0 +1,9 @@
+{
+  "cohort": "development-audit-clock-v1",
+  "expectation_source": "V16: durable audit replay must preserve an unmodified event chain; SQLite stores time as REAL",
+  "cases": [
+    {"id": "DEV-AUDIT-CLOCK-integer", "timestamp": 2000, "expected": "passed"},
+    {"id": "DEV-AUDIT-CLOCK-fraction", "timestamp": 2000.25, "expected": "passed"},
+    {"id": "DEV-AUDIT-CLOCK-integral-float", "timestamp": 2000.0, "expected": "passed"}
+  ]
+}

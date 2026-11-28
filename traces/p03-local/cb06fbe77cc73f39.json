@@ -1,0 +1,104 @@
+{
+  "test": "tests/unit/test_state.py::test_bounded_retry[success-False]",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "bee402fd-d627-412d-b582-16f82f2f26b8",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "f35bceabe12224ee0687990644f833dd36e459bbd9795c558f305bdceecc6de6",
+      "time": 1795899700.8045526
+    },
+    {
+      "seq": 2,
+      "run_id": "987c4a30-896e-46f2-b35c-20c36a638d3e",
+      "version_id": "bee402fd-d627-412d-b582-16f82f2f26b8",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "f35bceabe12224ee0687990644f833dd36e459bbd9795c558f305bdceecc6de6",
+      "event_hash": "4f3688f517975036a42e4092d24889bf2a86d50a3ba3b4bfb482562c0a72781b",
+      "time": 1795899700.8073256
+    },
+    {
+      "seq": 3,
+      "run_id": "987c4a30-896e-46f2-b35c-20c36a638d3e",
+      "version_id": "bee402fd-d627-412d-b582-16f82f2f26b8",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a\",\"request_id\":\"40713310-6277-43d6-a10f-8b286eb1d5b0\",\"reserved\":5,\"tool\":\"sandbox\"}",
+      "prev_hash": "4f3688f517975036a42e4092d24889bf2a86d50a3ba3b4bfb482562c0a72781b",
+      "event_hash": "85951b0c41bfc1d4c408841e5b40175c824d04a233af2ec2f9e305e7ef5fd143",
+      "time": 1795899700.809859
+    },
+    {
+      "seq": 4,
+      "run_id": "987c4a30-896e-46f2-b35c-20c36a638d3e",
+      "version_id": "bee402fd-d627-412d-b582-16f82f2f26b8",
+      "kind": "request_sent",
+      "payload": "{\"request_id\":\"40713310-6277-43d6-a10f-8b286eb1d5b0\"}",
+      "prev_hash": "85951b0c41bfc1d4c408841e5b40175c824d04a233af2ec2f9e305e7ef5fd143",
+      "event_hash": "c0d2911f3f3dcc1bcac6bd5322f2fa81887957ab26c019dbf6f6c54a007a06ca",
+      "time": 1795899700.8218958
+    },
+    {
+      "seq": 5,
+      "run_id": "987c4a30-896e-46f2-b35c-20c36a638d3e",
+      "version_id": "bee402fd-d627-412d-b582-16f82f2f26b8",
+      "kind": "receipt",
+      "payload": "{\"actual\":1,\"receipt_digest\":\"046bb8786dada44f538941d6287bcf28aec2d68b2f2ee90c4f09bab56eb19e63\",\"request_id\":\"40713310-6277-43d6-a10f-8b286eb1d5b0\",\"status\":\"success\",\"unreconciled\":0}",
+      "prev_hash": "c0d2911f3f3dcc1bcac6bd5322f2fa81887957ab26c019dbf6f6c54a007a06ca",
+      "event_hash": "c4256ca1e8a5eb64bdf52e1c44a2af2f1f48e2cfd09014d873b725347c6a3d96",
+      "time": 1795899700.8272715
+    },
+    {
+      "seq": 6,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"retry not authorized\"}",
+      "prev_hash": "c4256ca1e8a5eb64bdf52e1c44a2af2f1f48e2cfd09014d873b725347c6a3d96",
+      "event_hash": "9ff84d8ec473971aa2979cf103941021679264d1aee0529abaeeabd469cf3792",
+      "time": 1795899700.8295112
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "40713310-6277-43d6-a10f-8b286eb1d5b0",
+      "run_id": "987c4a30-896e-46f2-b35c-20c36a638d3e",
+      "version_id": "bee402fd-d627-412d-b582-16f82f2f26b8",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "sandbox",
+      "action_key": "first",
+      "payload_digest": "aacb4daba94f79d91ab3fbe74d8effa4b1589e6eabcfe06257e65215e7e8c94a",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "success",
+      "utc_day": "2026-11-28",
+      "reserved": 5.0,
+      "actual": 1.0,
+      "receipt_digest": "046bb8786dada44f538941d6287bcf28aec2d68b2f2ee90c4f09bab56eb19e63"
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "bee402fd-d627-412d-b582-16f82f2f26b8",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "987c4a30-896e-46f2-b35c-20c36a638d3e",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899730.8071294,
+      "started_at": 1795899700.8071313
+    }
+  ],
+  "chain_head": "9ff84d8ec473971aa2979cf103941021679264d1aee0529abaeeabd469cf3792"
+}

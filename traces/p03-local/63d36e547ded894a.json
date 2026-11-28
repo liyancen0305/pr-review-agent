@@ -1,0 +1,46 @@
+{
+  "test": "tests/unit/test_state.py::test_default_permissions_never_grant_writes",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "d1e87731-fc72-4f36-b5b5-78b0c79df1c3",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "62364052d892cb855cb7f92ca0829aeb42c0abd11ded46bfdacef85c54a60d3d",
+      "time": 1795899701.3193796
+    },
+    {
+      "seq": 2,
+      "run_id": "80abb02e-dd2c-4acd-ad62-3b0f6dca6c72",
+      "version_id": "d1e87731-fc72-4f36-b5b5-78b0c79df1c3",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "62364052d892cb855cb7f92ca0829aeb42c0abd11ded46bfdacef85c54a60d3d",
+      "event_hash": "73c17b4033fd098a0772cbb7d856499c44aae0e3444edfe5db3f8c79dcfd000e",
+      "time": 1795899701.3220818
+    }
+  ],
+  "requests": [],
+  "versions": [
+    {
+      "version_id": "d1e87731-fc72-4f36-b5b5-78b0c79df1c3",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "80abb02e-dd2c-4acd-ad62-3b0f6dca6c72",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899731.3218534,
+      "started_at": 1795899701.321856
+    }
+  ],
+  "chain_head": "73c17b4033fd098a0772cbb7d856499c44aae0e3444edfe5db3f8c79dcfd000e"
+}

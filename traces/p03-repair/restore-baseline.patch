@@ -1,0 +1,13 @@
+--- a/src/review_agent/state.py
++++ b/src/review_agent/state.py
+@@ -71,9 +71,7 @@
+             "SELECT event_hash FROM events ORDER BY seq DESC LIMIT 1"
+         ).fetchone()
+         prev = previous[0] if previous else "0" * 64
+-        # SQLite REAL affinity normalizes integer clocks to floats on reload.
+-        # Hash exactly that representation so persistent replay uses identical bytes.
+-        stamp = float(self.clock())
++        stamp = self.clock()
+         data = {
+             "kind": kind,
+             "payload": payload,

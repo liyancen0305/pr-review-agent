@@ -1,0 +1,56 @@
+{
+  "test": "tests/unit/test_state.py::test_audit_mutation_and_chain_gap",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "e5d6897a-873b-4712-9c50-a5ffe32c95df",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "1d37451b81f550ba19ac73530ba7d3ed86c3922666640bba7debb972a60f2cef",
+      "time": 1795899700.877662
+    },
+    {
+      "seq": 2,
+      "run_id": "782f6a01-1e67-4493-91dc-e7683ad22819",
+      "version_id": "e5d6897a-873b-4712-9c50-a5ffe32c95df",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "1d37451b81f550ba19ac73530ba7d3ed86c3922666640bba7debb972a60f2cef",
+      "event_hash": "fbd90eebe1aa344fb7d00753d5ebfee68e2af5efa30dbe2953264be494f11ebc",
+      "time": 1795899700.880498
+    },
+    {
+      "seq": 3,
+      "run_id": "782f6a01-1e67-4493-91dc-e7683ad22819",
+      "version_id": "e5d6897a-873b-4712-9c50-a5ffe32c95df",
+      "kind": "sealed",
+      "payload": "{\"from\":\"SNAPSHOT\",\"reason\":\"known partial; no pending requests\",\"snapshot\":\"snapshot-a\",\"to\":\"PARTIAL\"}",
+      "prev_hash": "fbd90eebe1aa344fb7d00753d5ebfee68e2af5efa30dbe2953264be494f11ebc",
+      "event_hash": "d189b507f0f1cf8c91e26a6993e0e844823ca380ec808c5cf84db6694db6d52d",
+      "time": 1795899700.8829813
+    }
+  ],
+  "requests": [],
+  "versions": [
+    {
+      "version_id": "e5d6897a-873b-4712-9c50-a5ffe32c95df",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "PARTIAL",
+      "run_id": "782f6a01-1e67-4493-91dc-e7683ad22819",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899730.8802779,
+      "started_at": 1795899700.8802798
+    }
+  ],
+  "chain_head": "d189b507f0f1cf8c91e26a6993e0e844823ca380ec808c5cf84db6694db6d52d"
+}

@@ -70,10 +70,45 @@ def main():
             if "-" in args.case:
                 target += "::" + targets[args.case.split("-")[1]]
             run([sys.executable, "-m", "pytest", "-q", target])
+        elif group in {"T21", "T22", "T27", "T40", "T41", "T42", "T46"}:
+            if "-" in args.case:
+                raise SystemExit("BLOCKED: fine-grained state case variants are not mapped yet")
+            if group == "T41":
+                run(
+                    [
+                        "node",
+                        "--import",
+                        "tsx",
+                        "--test",
+                        "--test-name-pattern=T41/T46",
+                        "tests/worker/intake.test.ts",
+                    ]
+                )
+            else:
+                selection = {
+                    "T21": "fifo_restart_duplicate or lost_outbox",
+                    "T22": "fifo_restart_duplicate or foreign_version",
+                    "T27": "atomic_daily_budget or bounded_retry or active_time_limit",
+                    "T40": "fifo_restart_duplicate",
+                    "T42": "two_recoverers or recovery_revokes",
+                    "T46": "out_of_order_history or duplicate_unknown_write",
+                }[group]
+                run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "tests/unit/test_state.py",
+                        "-k",
+                        selection,
+                    ]
+                )
+            print("Development component checks only; later-stage/live acceptance remains pending.")
         else:
             raise SystemExit("BLOCKED: this case's complete stage implementation is pending")
         return
-    if args.stage not in {"P01", "P02"}:
+    if args.stage not in {"P01", "P02", "P03"}:
         raise SystemExit(
             "BLOCKED: required stage checks not implemented; zero-item success forbidden"
         )
@@ -87,7 +122,7 @@ def main():
     run([sys.executable, "-m", "pytest", "-q", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "check", "src", "tools", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "format", "--check", "src", "tools", "tests/unit"])
-    if args.stage == "P02":
+    if args.stage in {"P02", "P03"}:
         run(["node_modules/.bin/tsc"])
         run(["node", "--import", "tsx", "--test", "tests/worker/intake.test.ts"])
 
@@ -98,7 +133,12 @@ if __name__ == "__main__":
         main()
         status = "passed"
     finally:
-        record = {"invocation": sys.argv[1:], "status": status, "observations": OBSERVATIONS}
+        record = {
+            "invocation": sys.argv[1:],
+            "status": status,
+            "observations": OBSERVATIONS,
+            "scope": "local development checks, not formal live acceptance",
+        }
         record["digest"] = digest(record)
         output = ROOT / ".local" / ("check-" + str(uuid.uuid4()) + ".json")
         output.parent.mkdir(exist_ok=True)

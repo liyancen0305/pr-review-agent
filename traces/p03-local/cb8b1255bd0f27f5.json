@@ -1,0 +1,149 @@
+{
+  "test": "tests/unit/test_state.py::test_atomic_daily_budget_and_unknown_charge",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": "52441421-7fca-4bbf-9253-8beb9dbcc0ac",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "c6741adb8c4faaf0d47789726117dc23c56fce12bba08253cf569c7fd3cf4b6a",
+      "time": 1795899700.5197392
+    },
+    {
+      "seq": 2,
+      "run_id": "da8d70a7-65ad-4ee9-94af-b42a96f019da",
+      "version_id": "52441421-7fca-4bbf-9253-8beb9dbcc0ac",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "c6741adb8c4faaf0d47789726117dc23c56fce12bba08253cf569c7fd3cf4b6a",
+      "event_hash": "f156b3550e6307a9b60e7767e665bc850d6aeccb038d12fbc492fff7a6607aae",
+      "time": 1795899700.522326
+    },
+    {
+      "seq": 3,
+      "run_id": null,
+      "version_id": "038cc3a4-3c6c-4547-96de-b9be5de023e4",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"b\",\"ordinal\":1,\"snapshot\":\"snapshot-b\"}",
+      "prev_hash": "f156b3550e6307a9b60e7767e665bc850d6aeccb038d12fbc492fff7a6607aae",
+      "event_hash": "2c19fa1bfdbf5dd523109688db5f849e8525dd903900a86df338190a223db814",
+      "time": 1795899700.5245137
+    },
+    {
+      "seq": 4,
+      "run_id": "e7e26563-a6cd-4441-ad5b-899ad76e8887",
+      "version_id": "038cc3a4-3c6c-4547-96de-b9be5de023e4",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "2c19fa1bfdbf5dd523109688db5f849e8525dd903900a86df338190a223db814",
+      "event_hash": "61ef16bcebc7f9996255488b542c40bf74f83bba500818400206af5a35845f51",
+      "time": 1795899700.5267818
+    },
+    {
+      "seq": 5,
+      "run_id": "da8d70a7-65ad-4ee9-94af-b42a96f019da",
+      "version_id": "52441421-7fca-4bbf-9253-8beb9dbcc0ac",
+      "kind": "request_intent",
+      "payload": "{\"attempt\":1,\"parent\":null,\"payload_digest\":\"9896cd290376017b9444f19283ec3e2db6cce836680ab9f352bb374693da81cb\",\"request_id\":\"f44f677b-f308-4f7f-9caa-41a1b83c0522\",\"reserved\":40,\"tool\":\"deep\"}",
+      "prev_hash": "61ef16bcebc7f9996255488b542c40bf74f83bba500818400206af5a35845f51",
+      "event_hash": "627010e662df0ed974d2e41aa13689fbd2d754f8edc6cf3788402628fe8bd0b0",
+      "time": 1795899700.5387073
+    },
+    {
+      "seq": 6,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"budget exhausted before dispatch\"}",
+      "prev_hash": "627010e662df0ed974d2e41aa13689fbd2d754f8edc6cf3788402628fe8bd0b0",
+      "event_hash": "bd319c635ce2801a538c494663b33c35a10403ed601b2a435114a1d5ba4c5666",
+      "time": 1795899700.5420403
+    },
+    {
+      "seq": 7,
+      "run_id": "da8d70a7-65ad-4ee9-94af-b42a96f019da",
+      "version_id": "52441421-7fca-4bbf-9253-8beb9dbcc0ac",
+      "kind": "request_sent",
+      "payload": "{\"request_id\":\"f44f677b-f308-4f7f-9caa-41a1b83c0522\"}",
+      "prev_hash": "bd319c635ce2801a538c494663b33c35a10403ed601b2a435114a1d5ba4c5666",
+      "event_hash": "8c0ec3361853fd66d665e765eb3ff94f399bbe47a3f033d05460f3f9e62683a8",
+      "time": 1795899700.5442615
+    },
+    {
+      "seq": 8,
+      "run_id": "da8d70a7-65ad-4ee9-94af-b42a96f019da",
+      "version_id": "52441421-7fca-4bbf-9253-8beb9dbcc0ac",
+      "kind": "receipt",
+      "payload": "{\"actual\":null,\"receipt_digest\":\"302018e2c015cedb392a06e8dd3c7f55139a9a8d95683bafd7db54b03132edfa\",\"request_id\":\"f44f677b-f308-4f7f-9caa-41a1b83c0522\",\"status\":\"success\",\"unreconciled\":40.0}",
+      "prev_hash": "8c0ec3361853fd66d665e765eb3ff94f399bbe47a3f033d05460f3f9e62683a8",
+      "event_hash": "f58a726742285077c64900ffee8ad60f0bd320ecd29d4b79976877d01e33d283",
+      "time": 1795899700.5461123
+    },
+    {
+      "seq": 9,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"budget exhausted before dispatch\"}",
+      "prev_hash": "f58a726742285077c64900ffee8ad60f0bd320ecd29d4b79976877d01e33d283",
+      "event_hash": "f6399684cca2a4e694a977a6229babb1008298efa3084bbb0bd1beec75e81931",
+      "time": 1795899700.5483727
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "f44f677b-f308-4f7f-9caa-41a1b83c0522",
+      "run_id": "da8d70a7-65ad-4ee9-94af-b42a96f019da",
+      "version_id": "52441421-7fca-4bbf-9253-8beb9dbcc0ac",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "tool": "deep",
+      "action_key": "da8d70a7-65ad-4ee9-94af-b42a96f019da",
+      "payload_digest": "9896cd290376017b9444f19283ec3e2db6cce836680ab9f352bb374693da81cb",
+      "attempt": 1,
+      "parent_request": null,
+      "status": "success",
+      "utc_day": "2026-11-28",
+      "reserved": 40.0,
+      "actual": null,
+      "receipt_digest": "302018e2c015cedb392a06e8dd3c7f55139a9a8d95683bafd7db54b03132edfa"
+    }
+  ],
+  "versions": [
+    {
+      "version_id": "52441421-7fca-4bbf-9253-8beb9dbcc0ac",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "da8d70a7-65ad-4ee9-94af-b42a96f019da",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899730.5220888,
+      "started_at": 1795899700.5220902
+    },
+    {
+      "version_id": "038cc3a4-3c6c-4547-96de-b9be5de023e4",
+      "delivery_id": "b",
+      "pr_key": "repo/2",
+      "version_no": 1,
+      "snapshot_id": "snapshot-b",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "e7e26563-a6cd-4441-ad5b-899ad76e8887",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899730.5267258,
+      "started_at": 1795899700.5267284
+    }
+  ],
+  "chain_head": "f6399684cca2a4e694a977a6229babb1008298efa3084bbb0bd1beec75e81931"
+}

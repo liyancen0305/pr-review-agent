@@ -1,0 +1,81 @@
+{
+  "test": "tests/unit/test_state.py::test_out_of_order_history_fails_closed",
+  "observation_source": "real_local_sqlite",
+  "external_responses": "controlled_development_driver",
+  "events": [
+    {
+      "seq": 1,
+      "run_id": null,
+      "version_id": null,
+      "kind": "denied",
+      "payload": "{\"reason\":\"unreconstructed predecessor; retain intake and do not dispatch\"}",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "e42dcd3ded5d655d3238d8fea9cb90362a973a52df9607aa96c62921f00e06c2",
+      "time": 1795899701.0597966
+    },
+    {
+      "seq": 2,
+      "run_id": null,
+      "version_id": "ea8f2818-f9e6-4b6b-a27a-81cc7c4ba825",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"a\",\"ordinal\":1,\"snapshot\":\"snapshot-a\"}",
+      "prev_hash": "e42dcd3ded5d655d3238d8fea9cb90362a973a52df9607aa96c62921f00e06c2",
+      "event_hash": "dabb791f044b1d1b51a113cf2eeb97996d08294053e595a94453d141826ea45d",
+      "time": 1795899701.0620396
+    },
+    {
+      "seq": 3,
+      "run_id": "6491d9a3-2571-4be1-91e3-580f87c189ad",
+      "version_id": "ea8f2818-f9e6-4b6b-a27a-81cc7c4ba825",
+      "kind": "claimed",
+      "payload": "{\"lease_epoch\":1,\"owner\":\"worker\"}",
+      "prev_hash": "dabb791f044b1d1b51a113cf2eeb97996d08294053e595a94453d141826ea45d",
+      "event_hash": "599b99889ee151c275db4100368a3d76c188c272044f4333ebaa6783779e7a40",
+      "time": 1795899701.0645397
+    },
+    {
+      "seq": 4,
+      "run_id": null,
+      "version_id": "5cd58e8b-1e45-45f0-974d-78d3c05f089e",
+      "kind": "queued",
+      "payload": "{\"delivery\":\"b\",\"ordinal\":2,\"snapshot\":\"snapshot-b\"}",
+      "prev_hash": "599b99889ee151c275db4100368a3d76c188c272044f4333ebaa6783779e7a40",
+      "event_hash": "66f2447ca62c4cf537f714445076e371814cdc6f7df0569366e1984a82112a94",
+      "time": 1795899701.0667446
+    }
+  ],
+  "requests": [],
+  "versions": [
+    {
+      "version_id": "ea8f2818-f9e6-4b6b-a27a-81cc7c4ba825",
+      "delivery_id": "a",
+      "pr_key": "repo/1",
+      "version_no": 1,
+      "snapshot_id": "snapshot-a",
+      "predecessor": null,
+      "state": "SNAPSHOT",
+      "run_id": "6491d9a3-2571-4be1-91e3-580f87c189ad",
+      "lease_epoch": 1,
+      "stop_epoch": 0,
+      "owner": "worker",
+      "lease_until": 1795899731.064287,
+      "started_at": 1795899701.0642886
+    },
+    {
+      "version_id": "5cd58e8b-1e45-45f0-974d-78d3c05f089e",
+      "delivery_id": "b",
+      "pr_key": "repo/1",
+      "version_no": 2,
+      "snapshot_id": "snapshot-b",
+      "predecessor": "ea8f2818-f9e6-4b6b-a27a-81cc7c4ba825",
+      "state": "QUEUED",
+      "run_id": null,
+      "lease_epoch": 0,
+      "stop_epoch": null,
+      "owner": null,
+      "lease_until": null,
+      "started_at": null
+    }
+  ],
+  "chain_head": "66f2447ca62c4cf537f714445076e371814cdc6f7df0569366e1984a82112a94"
+}
