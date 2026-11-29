@@ -62,10 +62,15 @@ def review(intake, outbound):
     context = retrieve(corpus, question, lambda texts: adapter.call("embed", {"text": texts}))
     facts = boolean_commitment_facts(snapshot, corpus, context, repo)
     light = route_review(snapshot, corpus, context, adapter, verified_facts=facts)
-    result.update({"route": light["action"], "light": light})
+    result.update({"route": light["action"], "light": light, "provider_attempts": adapter.records})
     if light["action"] == "investigate":
-        result["investigation"] = investigate(corpus, light, adapter)
-    return result | {"status": "observed_read_only_review", "provider_attempts": adapter.records}
+        investigation = investigate(corpus, light, adapter)
+        return result | {
+            "status": "partial",
+            "reason": investigation["stop_reason"],
+            "investigation": investigation,
+        }
+    return result | {"status": "observed_read_only_review"}
 
 
 def main():
