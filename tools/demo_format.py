@@ -3,7 +3,7 @@
 import ast
 import base64
 
-from tools.hosted_review import send
+from tools.hosted_review import run_view_url, send
 from tools.p05_fixture.writer import ACTOR, REPO, request, require
 
 PATH = "tests/fixtures/p12_author/demo_format.py"
@@ -34,7 +34,10 @@ def publish_format(record, binding, token, branch):
                 "input": {
                     "branch": {"repositoryNameWithOwner": REPO, "branchName": branch},
                     "expectedHeadOid": record["head"],
-                    "message": {"headline": MESSAGE},
+                    "message": {
+                        "headline": MESSAGE,
+                        "body": f"Run view: {run_view_url(state['snapshot_id'])}",
+                    },
                     "fileChanges": {
                         "additions": [{"path": PATH, "contents": base64.b64encode(AFTER).decode()}]
                     },

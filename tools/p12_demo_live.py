@@ -230,11 +230,12 @@ def main_demo(checkout, *, visual=False, on_snapshot=None):
         pr = json.loads(cli("gh", "api", f"repos/{REPO}/pulls/2"))
         oid = pr["head"]["sha"]
         commit = json.loads(cli("gh", "api", f"repos/{REPO}/commits/{oid}"))
+        run_url = f"{WORKER}/runs/{row['snapshot_id']}"
         if (
             commit["author"]["login"] != "pr-review-agent-liyancen[bot]"
             or [p["sha"] for p in commit["parents"]] != [head]
             or [f["filename"] for f in commit["files"]] != [PATH]
-            or commit["commit"]["message"] != MESSAGE
+            or commit["commit"]["message"] != f"{MESSAGE}\n\nRun view: {run_url}"
         ):
             raise ValueError("same-PR formatting commit did not match the demo run")
         format_commit = commit["html_url"]

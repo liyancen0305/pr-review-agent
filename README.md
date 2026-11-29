@@ -5,7 +5,7 @@ signed GitHub pull-request event. The author receives evidence, runnable tests,
 and proposed source fixes; automated branch writes are restricted to independently
 verified formatting. Semantic patches and tests remain author-applied.
 
-**Current status: P12 live acceptance complete.** The deployed Worker accepts
+**Recorded P12 fixture acceptance.** The deployed Worker accepts
 signed GitHub intake and dispatches the hosted coordinator through Cloudflare
 Queues. The coordinator returns signed evidence to D1. P11 verified 20 hosted
 Trap Pack execution seals. P12 recorded live evidence for all 21 core groups.
@@ -140,10 +140,19 @@ flowchart TD
 The ordinary signed webhook freezes author changes from the merge base to the PR
 head. The hosted coordinator can derive pinned Ruff bytes without AI credentials.
 An empty delta ends the formatting route without a commit. A nonempty delta
-requires a protected verification receipt and writer permit. The current
-external controller and writer workflow are scoped to the fixture, so an ordinary
-PR stops at that boundary with a private receipt. Business test and patch proposals
+requires a protected verification receipt and writer permit. The external
+controller and App writer workflow are scoped to the fixture. Ordinary PRs get a
+commit-bound syntax abstention from `github-actions[bot]` when the parser rejects a
+changed Python file. Nonempty format candidates on ordinary PRs reach the
+protected verification boundary with a private receipt. Business test and patch proposals
 also await protected verification and author delivery.
+
+Fixture reviews and formatting commits are published by the GitHub App.
+New bot reviews and fixture formatting commit messages link to the matching
+Worker run view at `/runs/<snapshot-id>`. The Worker root is a landing page.
+The control-repository approver, `liyancen-approver`, is the project owner's
+second account. The branch protection approval is account separation within
+the project owner's accounts.
 
 T33 reports execution evidence, canary coverage and a separate behavioral verdict.
 Pass an offline aggregate with `python -m tools.live_cases --case T33 --grader-summary PATH`.
@@ -153,8 +162,8 @@ execution report preserves its original null quality metrics.
 
 
 - Fixture PR and verified App format commit [956be07](https://github.com/liyancen0305/pr-review-agent/commit/956be071c06741a6da760f0b828606bf54c19406).
-- [Live Worker](https://pr-review-agent.liyancen-pr-review.workers.dev/).
-- [Public version view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/fd08c40b4bc669345868db2a6a100ac4f4eef7e643b265141c7d911f7b271384) for the first hosted PR intake.
+- [Worker landing page](https://pr-review-agent.liyancen-pr-review.workers.dev/).
+- [Public run view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/fd08c40b4bc669345868db2a6a100ac4f4eef7e643b265141c7d911f7b271384) for the first hosted PR intake.
 - [Protected budget evidence and executed downloads](tests/evaluation/results/p12-budget/README.md).
 - [Protected empty-input and persistence discrimination](tests/evaluation/results/p12-discrimination/README.md).
 - [Live author review with both findings and the executed test](https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6101228376).

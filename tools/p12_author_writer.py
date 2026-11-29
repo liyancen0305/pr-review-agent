@@ -13,7 +13,7 @@ import urllib.request
 from review_agent.common import canonical, digest
 from review_agent.delivery import prepare_result
 from tools.demo_format import publish_format
-from tools.hosted_review import send
+from tools.hosted_review import run_view_url, send
 from tools.p05_fixture.writer import ACTOR, REPO, installation_token, request, require
 
 PR = 2
@@ -165,7 +165,12 @@ def main():
     )
     writer_run = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
     binding = {"delivery_id": os.environ["REVIEW_DELIVERY_ID"], "run_id": writer_run}
-    body = render(record, binding["delivery_id"])
+    state = send("author-write", binding | {"action": "status"})
+    legacy_body = render(record, binding["delivery_id"])
+    run_url = run_view_url(state["snapshot_id"])
+    body = legacy_body.replace(
+        "\n<!-- author-evidence:", f"\n[Run view]({run_url})\n\n<!-- author-evidence:"
+    )
     path = f"/repos/{REPO}/pulls/{PR}/reviews"
     payload = {"body": body, "commit_id": record["head"], "event": "COMMENT"}
     envelope = binding | {"payload_digest": digest(payload)}
@@ -179,12 +184,13 @@ def main():
             review
             for review in request(path + "?per_page=100", token)
             if review["user"]["login"] == ACTOR
-            and review["body"] == body
+            and review["body"] in {body, legacy_body}
             and review["commit_id"] == record["head"]
         ]
         require(len(found) <= 1, "duplicate external reviews")
         if found:
             review = found[0]
+            envelope["payload_digest"] = digest(payload | {"body": review["body"]})
         else:
             state = send("author-write", binding | {"action": "status"})
             require(
@@ -211,7 +217,7 @@ def main():
                 review = request(path, token, payload, "POST")
         require(
             review["user"]["login"] == ACTOR
-            and review["body"] == body
+            and review["body"] in {body, legacy_body}
             and review["commit_id"] == record["head"],
             "observed review is outside the approved scope",
         )

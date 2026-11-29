@@ -24,6 +24,12 @@ from review_agent.snapshot import freeze
 from tools.hosted_abstention import invalid_python
 
 
+def run_view_url(snapshot_id):
+    if not isinstance(snapshot_id, str) or not re.fullmatch(r"[a-f0-9]{64}", snapshot_id):
+        raise ValueError("invalid Worker snapshot ID")
+    return os.environ["REVIEW_WORKER_URL"].rstrip("/") + "/runs/" + snapshot_id
+
+
 def send(path, packet, outbound=None, *, timeout=30):
     body = canonical(packet)
     signature = hmac.new(

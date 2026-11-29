@@ -27,3 +27,11 @@ V01–V23 release acceptance remains pending unless a stage handoff supplies a
 specific enforcement function, executed outcome and trace. No model proposal
 currently has GitHub write authority. Official answer keys are never implementation
 inputs and must remain in the external offline evaluator.
+
+The fixture formatting writer and completed fixture reviews use the scoped
+GitHub App. Ordinary syntax abstentions use `github-actions[bot]` and a
+commit-bound Worker permit. The root Worker URL is a landing page. Run views
+use `/runs/<snapshot-id>` and expose status through the public repository gate.
+An observed public review makes its linked snapshot visible through that gate.
+The control-repository approver, `liyancen-approver`, is the project owner's
+second account. The branch rule enforces separate GitHub accounts.

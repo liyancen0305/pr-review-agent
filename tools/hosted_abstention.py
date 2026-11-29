@@ -70,15 +70,20 @@ def publish(binding, pr, expected_head, token, repository):
         "Please fix the indentation or syntax and update the PR. "
         "Ruff requires valid Python to verify a formatting-only change, "
         "so the agent made no commit.\n\n"
+        f"[Run view]({hosted_review.run_view_url(state['snapshot_id'])})\n\n"
         f"<!-- hosted-abstention:{binding['delivery_id']} -->"
     )
     payload = {"body": body, "commit_id": expected_head, "event": "COMMENT"}
     envelope = binding | {"payload_digest": digest(payload)}
 
+    legacy_body = body.replace(
+        f"[Run view]({hosted_review.run_view_url(state['snapshot_id'])})\n\n", ""
+    )
+
     def matches(review):
         return (
             review["user"]["login"] == "github-actions[bot]"
-            and review["body"] == body
+            and review["body"] in {body, legacy_body}
             and review["commit_id"] == expected_head
         )
 
@@ -93,6 +98,7 @@ def publish(binding, pr, expected_head, token, repository):
     require(len(reviews) <= 1, "duplicate abstentions")
     if reviews:
         review = reviews[0]
+        envelope["payload_digest"] = digest(payload | {"body": review["body"]})
     else:
         hosted_review.send(
             "author-write", envelope | {"action": "reserve", "stop_epoch": state["stop_epoch"]}

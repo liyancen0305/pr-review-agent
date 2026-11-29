@@ -140,8 +140,8 @@ The owner made the control repository public. GitHub now reports
 `protected: true` for `main`, with one required approval, stale approval
 dismissal, administrator enforcement, and force pushes and deletions disabled.
 Control PR #1 adds the secret-name correction and runs the smoke fixture on
-pull requests without controller credentials. Its approval must come from a
-reviewer other than the PR author. Full PR-bound runner evidence remains pending.
+pull requests without controller credentials. GitHub requires approval from another account. The approving account,
+`liyancen-approver`, is the project owner's second account. Full PR-bound runner evidence remains pending.
 
 P05's local SQLite permit persists the action key, version, run, head,
 lease and stop epochs, payload and audit prefix. Claiming it records an
@@ -415,7 +415,8 @@ rubric review is advisory. Its aggregate results are in
   merged. Protected T15 distinguished all four histories, and T16
   accepted only the exact input on the matching tree.
 - [Control PR #7](https://github.com/liyancen0305/pr-review-control/pull/7)
-  merged at the independently approved revision. The protected controller
+  merged at the revision approved by the project owner's second account,
+  `liyancen-approver`. The protected controller
   signed the two failures on the exact fixture PR head and requirements.
   The App published both findings and the receipt-matched test.
 - The stale author run [46219828440](https://github.com/liyancen0305/pr-review-agent/actions/runs/46219828440)

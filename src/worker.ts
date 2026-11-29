@@ -233,10 +233,13 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   catch { return json({error: "not found"}, 404); }
   if (!Array.isArray(publicRepositories) || !publicRepositories.length) return json({error: "not found"}, 404);
   if (publicSnapshots !== null && (!Array.isArray(publicSnapshots) || !publicSnapshots.includes(match[1]))) {
-    if (!env.DEMO_RUN_PR) return json({error: "not found"}, 404);
-    const fixture = await env.DB.prepare("SELECT repository_id,pr FROM snapshots WHERE snapshot_id=?")
-      .bind(match[1]).first<{repository_id: number, pr: number}>();
-    if (!fixture || !demoFixture(env, fixture.repository_id, fixture.pr))
+    const visible = await env.DB.prepare(
+      "SELECT s.repository_id,s.pr,EXISTS(SELECT 1 FROM deliveries d " +
+      "JOIN hosted_author_writes w USING(delivery_id) WHERE d.snapshot_id=s.snapshot_id " +
+      "AND w.github_review_id IS NOT NULL) AS published FROM snapshots s WHERE s.snapshot_id=?",
+    ).bind(match[1]).first<{repository_id: number, pr: number, published: number}>();
+    if (!visible || !publicRepositories.includes(visible.repository_id) ||
+        (!visible.published && !demoFixture(env, visible.repository_id, visible.pr)))
       return json({error: "not found"}, 404);
   }
   const summary = await env.DB.prepare(
@@ -382,7 +385,7 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
       "AND newer.pr=d.pr AND newer.rowid>d.rowid)";
     if (data.action === "status") {
       const status = await env.DB.prepare(
-        "SELECT d.pr,s.head,s.base,s.title,s.body,c.stopped,c.stop_epoch," + latest + " AS is_current " +
+        "SELECT d.pr,s.snapshot_id,s.head,s.base,s.title,s.body,c.stopped,c.stop_epoch," + latest + " AS is_current " +
         "FROM deliveries d JOIN snapshots s USING(snapshot_id) JOIN control c ON c.singleton=1 " +
         "WHERE d.delivery_id=? AND d.installation_id=? AND d.repository_id=?",
       ).bind(delivery, installation, repository).first();

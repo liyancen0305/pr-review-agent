@@ -410,7 +410,15 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal((await call("stop-probe", stopPacket)).status, 409);
     DB.execute([DB.prepare("UPDATE control SET stopped=1,stop_epoch=1 WHERE singleton=1")]);
     assert.equal((await call("author-write", {...writer, action: "confirm"})).status, 409);
+    const authorStatus = await call("author-write", {...writer, action: "status"});
+    assert.equal((await authorStatus.json() as {snapshot_id: string}).snapshot_id, snapshot_id);
+    const publicEnv = {...env, PUBLIC_RUN_REPOSITORY_IDS: "[20]", PUBLIC_RUN_SNAPSHOT_IDS: "[]"};
+    const runPage = () => fetchWorker(new Request("https://local/runs/" + snapshot_id), publicEnv);
+    assert.equal((await runPage()).status, 404);
     assert.equal((await call("author-write", {...writer, action: "observe", review_id: 42})).status, 200);
+    const publishedPage = await runPage();
+    assert.equal(publishedPage.status, 200);
+    assert.doesNotMatch(await publishedPage.text(), /Create and update reject negatives/);
     assert.equal((await call("author-write", {...writer, action: "observe", review_id: 43})).status, 409);
     const poll = await call("stop-probe", {...binding, action: "poll"});
     assert.deepEqual(await poll.json(), {start_epoch: 0, stop_epoch: 1, stopped: 1});
