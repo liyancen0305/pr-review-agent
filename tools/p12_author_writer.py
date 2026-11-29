@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import multiprocessing
 import os
 import re
 import time
@@ -125,6 +126,38 @@ def render(record, binding):
     return report + f"\n<!-- author-evidence:{digest(record)} -->"
 
 
+def post_with_stop_barrier(path, token, payload, binding, initial_epoch):
+    """Delay delivery of the actual transport response until the Stop fence advances."""
+    context = multiprocessing.get_context("fork")
+    receive, transmit = context.Pipe(duplex=False)
+
+    def transport():
+        try:
+            transmit.send(request(path, token, payload, "POST"))
+        finally:
+            transmit.close()
+
+    process = context.Process(target=transport)
+    process.start()
+    transmit.close()
+    try:
+        deadline = time.monotonic() + 70
+        while time.monotonic() < deadline:
+            state = send("author-write", binding | {"action": "status"})
+            if state["stopped"] == 1 and state["stop_epoch"] > initial_epoch:
+                print(f"Stop epoch {state['stop_epoch']} observed before receiving response.")
+                require(receive.poll(12), "GitHub response was not observed")
+                return receive.recv()
+            time.sleep(2)
+        raise RuntimeError("Stop was not observed before the reconciliation deadline")
+    finally:
+        receive.close()
+        process.join(1)
+        if process.is_alive():
+            process.terminate()
+            process.join(5)
+
+
 def main():
     record = verify(
         json.loads(os.environ["AUTHOR_RECEIPT"]), bytes.fromhex(os.environ["RUNNER_RECEIPT_KEY"])
@@ -168,18 +201,10 @@ def main():
             current_pr(token, record)
             again = send("author-write", binding | {"action": "status"})
             require(again == state, "version or Stop epoch changed before dispatch")
-            review = request(path, token, payload, "POST")
             if os.environ.get("HOLD_RECONCILIATION_FOR_STOP") == "true":
-                print("Author review sent; awaiting Stop before reconciliation.", flush=True)
-                deadline = time.monotonic() + 70
-                while time.monotonic() < deadline:
-                    stopped = send("author-write", binding | {"action": "status"})
-                    if stopped["stopped"] == 1 and stopped["stop_epoch"] > state["stop_epoch"]:
-                        print(f"Stop epoch {stopped['stop_epoch']} observed after send.")
-                        break
-                    time.sleep(2)
-                else:
-                    raise RuntimeError("Stop was not observed before the reconciliation deadline")
+                review = post_with_stop_barrier(path, token, payload, binding, state["stop_epoch"])
+            else:
+                review = request(path, token, payload, "POST")
         require(
             review["user"]["login"] == ACTOR
             and review["body"] == body
