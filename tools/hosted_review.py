@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path
 
 from review_agent.common import canonical, digest
+from review_agent.hosted_audit import AuditedCapture, HostedAudit
 from review_agent.investigation import investigate
 from review_agent.light_review import boolean_commitment_facts, route_review
 from review_agent.provider import Adapter, Blocked, minimize_payload
@@ -138,7 +139,7 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9-]{1,100}", delivery):
         raise SystemExit("Invalid delivery ID")
     binding = {"delivery_id": delivery, "run_id": run}
-    outbound = []
+    outbound = AuditedCapture()
     try:
         intake = send("claim", binding, outbound)
     except urllib.error.HTTPError as exc:
@@ -146,15 +147,43 @@ def main():
             print("Delivery already claimed or stopped.")
             return
         raise SystemExit(f"Coordinator claim HTTP {exc.code}") from None
+    audit = HostedAudit(run, intake["snapshot_id"])
+    audit.record("hosted_delivery_claimed", {"delivery_id": delivery})
+    source = intake.get("imported_source")
+    admitted = (
+        source["content"].encode(source.get("encoding", "utf-8"))
+        if source
+        else intake["body"].encode()
+    )
+    audit.record(
+        "hosted_input_admitted",
+        {"kind": source["kind"] if source else "pull_request", "input_digest": digest(admitted)},
+    )
+    audit.record(
+        "hosted_claim_capture",
+        {"refs": [{key: entry[key] for key in ("ref", "sha256", "sent")} for entry in outbound]},
+    )
+    outbound.audit = audit
     try:
         result = review(intake, outbound)
     except Exception as exc:
         result = {"status": "partial", "reason": type(exc).__name__}
+    safe_result = minimize_payload(result)
+    audit.record(
+        "hosted_review_finished",
+        {"status": safe_result["status"], "result_digest": digest(safe_result)},
+    )
+    audit.record(
+        "hosted_receipt_prepared",
+        {"outbound_manifest_digest": digest(outbound)},
+    )
     receipt = {
         "execution_profile": "hosted_read_only_pr_review",
         "snapshot_id": intake["snapshot_id"],
-        "result": minimize_payload(result),
-        "outbound_manifest": outbound,
+        "result": safe_result,
+        "outbound_manifest": list(outbound),
+        "events": audit.events,
+        "event_chain_head": audit.head,
     }
     packet = binding | {"receipt": receipt}
     try:
