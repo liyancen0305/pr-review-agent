@@ -159,6 +159,8 @@ def pilot(mode="dev", scenario="normal", output=None):
                         "content": "Return JSON: action=propose_patch, evidence_ids "
                         "(source filenames), question, code (complete update.py), "
                         "test (complete pytest file). "
+                        "Both files must include their imports. Preserve update.py's store "
+                        "import and import create, update, and store.read in the test. "
                         "Use the literal path persisted.json in the test working directory. "
                         "Create that record with budget 12, then attempt an update to -3. "
                         "Require ValueError and, even if the exception assertion fails, "
