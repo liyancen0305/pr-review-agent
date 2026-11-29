@@ -160,8 +160,35 @@ def main_demo(checkout, *, visual=False, on_snapshot=None):
         f"{len(billable)}/{len(attempts)} calls.",
         flush=True,
     )
+
+    def phase(name, actions_run):
+        if visual:
+            packet = canonical(
+                {
+                    "delivery_id": row["delivery_id"],
+                    "run_id": row["run_id"],
+                    "phase": name,
+                    "actions_run": actions_run,
+                }
+            )
+            key = (KEYS / "actions-coordinator.secret").read_bytes().strip()
+            signature = "sha256=" + hmac.new(key, packet, hashlib.sha256).hexdigest()
+            request = urllib.request.Request(
+                WORKER + "/coordinator/demo-phase",
+                packet,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Coordinator-Signature": signature,
+                    "User-Agent": "PR-Review-Coordinator/1.0",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=8) as response:
+                if not json.load(response)["accepted"]:
+                    raise ValueError("live demo phase not accepted")
+
     control = dispatch("author-receipt.yml", CONTROL, {"pr_number": "2", "expected_head": head})
     print(f"Protected verification run {control} started", flush=True)
+    phase("protected_verification", control)
     success(CONTROL, control, retry_rate_limit=True)
     with tempfile.TemporaryDirectory(prefix="p12-live-demo-") as directory:
         cli(
@@ -185,6 +212,7 @@ def main_demo(checkout, *, visual=False, on_snapshot=None):
     if visual:
         fields["demo_format"] = "true"
     writer = dispatch("p12-author.yml", REPO, fields)
+    phase("author_delivery", writer)
     success(REPO, writer)
     reviews = json.loads(cli("gh", "api", f"repos/{REPO}/pulls/2/reviews"))
     (review,) = [
@@ -210,6 +238,7 @@ def main_demo(checkout, *, visual=False, on_snapshot=None):
         ):
             raise ValueError("same-PR formatting commit did not match the demo run")
         format_commit = commit["html_url"]
+        phase("published", writer)
     else:
         print("Earlier verified formatting commit: 956be071c067", flush=True)
     return {

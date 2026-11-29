@@ -1,5 +1,5 @@
 /** Authenticated intake and an explicitly enabled, read-only run view. */
-import {demoBrowserScript, demoBrowserStyle, demoFixture, saveDemoProgress} from "./demo_view";
+import {demoBrowserScript, demoBrowserStyle, demoFixture, saveDemoPhase, saveDemoProgress} from "./demo_view";
 import {dispatchReview} from "./github_dispatch";
 
 export interface Statement {
@@ -206,7 +206,8 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/operator/resume") return controlRequest(request, env, false);
   if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt" ||
       pathname === "/coordinator/source" || pathname === "/coordinator/stop-probe" ||
-      pathname === "/coordinator/author-write" || pathname === "/coordinator/demo-progress")
+      pathname === "/coordinator/author-write" || pathname === "/coordinator/demo-progress" ||
+      pathname === "/coordinator/demo-phase")
     return coordinatorRequest(request, env, pathname);
   if (request.method !== "GET") return json({error: "not found"}, 404);
   if (pathname === "/demo-monitor.js" && env.DEMO_RUN_PR)
@@ -278,6 +279,7 @@ async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
   ).bind(summary.run_id).first<{progress: string}>() : null;
   const current = progress && JSON.parse(progress.progress) as {
     step: string, calls: {role: string, status: string, neurons: number | null}[], decision?: string,
+    workflow?: {phase: "protected_verification" | "author_delivery" | "published", actions_run: string},
   };
   const probe = await env.DB.prepare(
     "SELECT p.run_id,p.start_epoch,c.stop_epoch,c.stopped,json_extract(p.receipt,'$.process_exit') AS exit, " +
@@ -288,8 +290,15 @@ async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
   const calls = current ? current.calls.map(call =>
     `<li>${escapeHtml(call.role)} · ${escapeHtml(call.status)} · ${call.neurons === null ? "unmeasured" : call.neurons.toFixed(2) + " Neurons"}</li>`).join("") : "";
   const metered = current ? current.calls.flatMap(call => call.neurons === null ? [] : [call.neurons]) : [];
-  const step = summary.state ?? (summary.dispatch_status === "consumed" ? "Review receipt accepted" :
+  const phase = current?.workflow;
+  const step = phase ? {
+    protected_verification: "Protected sandbox verifying findings",
+    author_delivery: "GitHub App delivering review and fix",
+    published: "Review and formatting fix published",
+  }[phase.phase] : summary.state ?? (summary.dispatch_status === "consumed" ? "Review receipt accepted" :
     current?.step ?? "Waiting for coordinator");
+  const actionsRepo = phase?.phase === "protected_verification" ? "pr-review-control" : "pr-review-agent";
+  const actions = phase ? `<p><a href="https://github.com/liyancen0305/${actionsRepo}/actions/runs/${phase.actions_run}">Actions run ${phase.actions_run}</a></p>` : "";
   const audit = probe ? `<section><h2>Stop audit</h2><p>Run ${escapeHtml(probe.run_id)}</p><p>${
     probe.exit !== null ? `Cancellation confirmed · container absent · exit ${probe.exit} · Stop epoch ${probe.cancellation_epoch}` :
       probe.stopped ? `Stop epoch ${probe.stop_epoch} · waiting for cancellation receipt` :
@@ -297,7 +306,7 @@ async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
     probe.exit === null && !probe.stopped ? '<button id="stop-run">Stop</button><p id="operator-status"></p>' : ""}</section>` : "";
   return page("Live review", `<h1>Live review · PR #${summary.pr}</h1>
     <p>Run ${escapeHtml(summary.run_id ?? "pending")} · head ${escapeHtml(summary.head.slice(0, 12))}</p>
-    <h2>${escapeHtml(step)}</h2><p>Decision ${escapeHtml(current?.decision ?? "pending")}</p>
+    <h2>${escapeHtml(step)}</h2>${actions}<p>Decision ${escapeHtml(current?.decision ?? "pending")}</p>
     <p>Recorded cost ${metered.length ? metered.reduce((a, b) => a + b, 0).toFixed(2) + " Neurons" : "unmeasured"}
     · ${metered.length}/${current?.calls.length ?? 0} metered calls</p><h2>Tool calls</h2><ol>${calls}</ol>${audit}`, true);
 }
@@ -324,6 +333,8 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     return json({error: "invalid run"}, 400);
   const delivery = data.delivery_id;
   const run = data.run_id;
+  if (pathname.endsWith("/demo-phase"))
+    return saveDemoPhase(env, data, run, delivery, repository, installation);
   if (pathname.endsWith("/demo-progress"))
     return saveDemoProgress(env, data, run, delivery, repository, installation);
   if (pathname.endsWith("/author-write")) {

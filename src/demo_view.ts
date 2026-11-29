@@ -36,6 +36,24 @@ export async function saveDemoProgress(env: Env, data: Record<string, unknown>, 
 }
 
 
+export async function saveDemoPhase(env: Env, data: Record<string, unknown>, run: string,
+    delivery: string, repository: number, installation: number) {
+  if (!env.DEMO_RUN_PR) return Response.json({}, {status: 404});
+  const {phase, actions_run} = data;
+  if ((phase !== "protected_verification" && phase !== "author_delivery" && phase !== "published") ||
+      typeof actions_run !== "string" || !/^\d{1,20}$/.test(actions_run))
+    return Response.json({}, {status: 400});
+  const state = JSON.stringify({phase, actions_run});
+  const row = await env.DB.prepare(
+    "INSERT INTO demo_run_progress(run_id,progress) " +
+    "SELECT h.run_id,json_set('{\"calls\":[]}','$.workflow',json(?)) FROM hosted_reviews h " +
+    "JOIN deliveries d USING(delivery_id) WHERE h.run_id=? AND h.delivery_id=? AND d.repository_id=? " +
+    "AND d.installation_id=? AND d.pr=? AND h.receipt_digest IS NOT NULL " +
+    "ON CONFLICT(run_id) DO UPDATE SET progress=json_set(progress,'$.workflow',json(?)) RETURNING run_id",
+  ).bind(state, run, delivery, repository, installation, Number(env.DEMO_RUN_PR), state).first();
+  return row ? Response.json({accepted: true}) : Response.json({}, {status: 409});
+}
+
 export const demoBrowserScript = `
   const refresh = async () => {
     try {
