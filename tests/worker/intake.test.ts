@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -308,6 +308,12 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal(material.snapshot_id, snapshot_id);
     assert.equal(material.imported_source.content, source.content);
     assert.equal((await call("source", {...source, delivery_id: "ci-review", kind: "ci_log"})).status, 202);
+    assert.equal((await call("source", {...source, delivery_id: "doc-review", kind: "exe"})).status, 400);
+    assert.equal((await call("source", {...source, delivery_id: "doc-review", kind: "eml"})).status, 202);
+    const document = await call("claim", {delivery_id: "doc-review", run_id: "126-1"});
+    const doc = await document.json() as {snapshot_id: string, imported_source: {kind: string, content: string}};
+    assert.deepEqual([document.status, doc.snapshot_id, doc.imported_source.kind, doc.imported_source.content],
+      [200, snapshot_id, "eml", source.content]);
     assert.equal((await fetchWorker(new Request("https://local/runs/" + snapshot_id), env)).status, 404);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

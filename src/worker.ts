@@ -273,9 +273,11 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
       "SELECT s.snapshot_id,s.repository_id,s.pr,s.base,s.head,s.title,s.body " +
       "FROM snapshots s JOIN deliveries d USING(snapshot_id) WHERE d.delivery_id=?",
     ).bind(delivery).first<Record<string, unknown>>();
+    const columns = "kind,source_id,revision,content_digest,content";
     const source = await env.DB.prepare(
-      "SELECT kind,source_id,revision,content_digest,content FROM hosted_sources WHERE delivery_id=?",
-    ).bind(delivery).first();
+      `SELECT ${columns} FROM hosted_sources WHERE delivery_id=? UNION ALL ` +
+      `SELECT ${columns} FROM hosted_material WHERE delivery_id=?`,
+    ).bind(delivery, delivery).first();
     return Response.json(source ? {...snapshot, imported_source: source} : snapshot,
       {headers: {"Cache-Control": "no-store"}});
   }
@@ -296,8 +298,9 @@ async function importHostedSource(env: Env, data: Record<string, unknown>, insta
   const {delivery_id: delivery, parent_delivery_id: parent, kind, source_id: source,
     revision, content, linked_issue_ids: linked} = data;
   const sourceId = /^[A-Za-z0-9_-]{1,120}$/;
+  const document = typeof kind === "string" && DOCUMENT_FORMATS.has(kind);
   if (typeof parent !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(parent) ||
-      (kind !== "ci_log" && kind !== "linked_issue") || typeof source !== "string" ||
+      (!document && kind !== "ci_log" && kind !== "linked_issue") || typeof source !== "string" ||
       !sourceId.test(source) || typeof revision !== "string" || !sourceId.test(revision) ||
       typeof content !== "string" || encoder.encode(content).length > 128 * 1024) {
     return json({error: "invalid source envelope"}, 400);
@@ -312,25 +315,28 @@ async function importHostedSource(env: Env, data: Record<string, unknown>, insta
   if (!parentRow) return json({error: "source outside intake scope"}, 403);
   const contentDigest = await hash(encoder.encode(content));
   const envelopeDigest = await hash(encoder.encode(JSON.stringify([parent, kind, source, revision, contentDigest])));
+  const table = document ? "hosted_material" : "hosted_sources";
   try {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO deliveries SELECT ?,?,?,?,?,?,?,? " +
         "WHERE EXISTS(SELECT 1 FROM control WHERE singleton=1 AND stopped=0)")
         .bind(delivery, installation, repository, parentRow.pr, envelopeDigest, parentRow.snapshot_id,
           new Date().toISOString(), parentRow.payload),
-      env.DB.prepare("INSERT INTO hosted_sources VALUES(?,?,?,?,?,?,?)")
+      env.DB.prepare(`INSERT INTO ${table} VALUES(?,?,?,?,?,?,?)`)
         .bind(delivery, parent, kind, source, revision, contentDigest, content),
       env.DB.prepare("INSERT INTO outbox(outbox_id,delivery_id) VALUES(?,?)")
         .bind("dispatch:" + delivery, delivery),
     ]);
   } catch {
     const existing = await env.DB.prepare(
-      "SELECT d.payload_digest FROM deliveries d JOIN hosted_sources s USING(delivery_id) WHERE delivery_id=?",
+      `SELECT d.payload_digest FROM deliveries d JOIN ${table} s USING(delivery_id) WHERE delivery_id=?`,
     ).bind(delivery).first<{payload_digest: string}>();
     if (existing?.payload_digest !== envelopeDigest) return json({error: "source collision or unavailable"}, 409);
   }
   return wakeOutbox(env, String(delivery), {delivery_id: delivery, content_digest: contentDigest}, 202);
 }
+
+const DOCUMENT_FORMATS = new Set(["eml", "html", "csv", "txt", "json", "md"]);
 
 export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}, env: Env) {
   for (const message of batch.messages) {
