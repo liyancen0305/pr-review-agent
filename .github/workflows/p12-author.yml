@@ -10,6 +10,10 @@ on:
         description: Exact hosted intake delivery ID
         type: string
         required: true
+      hold_reconciliation_for_stop:
+        description: Hold the observed effect until Stop advances the epoch
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -33,4 +37,5 @@ jobs:
           REVIEW_WORKER_URL: https://pr-review-agent.liyancen-pr-review.workers.dev
           AUTHOR_RECEIPT: ${{ inputs.receipt }}
           REVIEW_DELIVERY_ID: ${{ inputs.delivery_id }}
+          HOLD_RECONCILIATION_FOR_STOP: ${{ inputs.hold_reconciliation_for_stop }}
         run: PYTHONPATH=src python3 -m tools.p12_author_writer

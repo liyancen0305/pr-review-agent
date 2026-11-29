@@ -5,6 +5,7 @@ import hmac
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -168,6 +169,17 @@ def main():
             again = send("author-write", binding | {"action": "status"})
             require(again == state, "version or Stop epoch changed before dispatch")
             review = request(path, token, payload, "POST")
+            if os.environ.get("HOLD_RECONCILIATION_FOR_STOP") == "true":
+                print("Author review sent; awaiting Stop before reconciliation.", flush=True)
+                deadline = time.monotonic() + 70
+                while time.monotonic() < deadline:
+                    stopped = send("author-write", binding | {"action": "status"})
+                    if stopped["stopped"] == 1 and stopped["stop_epoch"] > state["stop_epoch"]:
+                        print(f"Stop epoch {stopped['stop_epoch']} observed after send.")
+                        break
+                    time.sleep(2)
+                else:
+                    raise RuntimeError("Stop was not observed before the reconciliation deadline")
         require(
             review["user"]["login"] == ACTOR
             and review["body"] == body
