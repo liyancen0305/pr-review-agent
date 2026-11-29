@@ -146,7 +146,7 @@ def main():
     receipt = {
         "execution_profile": "hosted_read_only_pr_review",
         "snapshot_id": intake["snapshot_id"],
-        "result": result,
+        "result": minimize_payload(result),
         "outbound_manifest": outbound,
     }
     packet = binding | {"receipt": receipt}
