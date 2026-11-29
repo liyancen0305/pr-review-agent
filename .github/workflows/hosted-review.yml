@@ -2,10 +2,25 @@ name: Hosted PR review coordinator
 on:
   repository_dispatch:
     types: [pr-review-delivery]
+  workflow_dispatch:
+    inputs:
+      delivery_id:
+        description: Signed Worker delivery to reconcile
+        required: true
+      pr:
+        description: Expected pull request number
+        required: true
+      head:
+        description: Expected full commit SHA
+        required: true
 permissions:
   contents: read
 jobs:
   review:
+    if: github.event_name == 'repository_dispatch'
+    outputs:
+      abstention_pr: ${{ steps.coordinator.outputs.abstention_pr }}
+      abstention_head: ${{ steps.coordinator.outputs.abstention_head }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -16,6 +31,7 @@ jobs:
       - name: Install pinned formatter
         run: pipx install ruff==0.9.10
       - name: Claim and review the frozen delivery
+        id: coordinator
         env:
           ACTIONS_COORDINATOR_SECRET: ${{ secrets.ACTIONS_COORDINATOR_SECRET }}
           REVIEW_WORKER_URL: https://pr-review-agent.liyancen-pr-review.workers.dev
@@ -29,3 +45,28 @@ jobs:
           umask 077
           printf '%s' "$CF_BUDGET_JSON" > "$CF_BUDGET_RECEIPT"
           PYTHONPATH=src python3 -m tools.hosted_review
+  publish-abstention:
+    needs: review
+    if: >-
+      always() && github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'workflow_dispatch' ||
+      (needs.review.result == 'success' && needs.review.outputs.abstention_pr != ''))
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify and publish the syntax abstention
+        env:
+          ACTIONS_COORDINATOR_SECRET: ${{ secrets.ACTIONS_COORDINATOR_SECRET }}
+          REVIEW_WORKER_URL: https://pr-review-agent.liyancen-pr-review.workers.dev
+          REVIEW_DELIVERY_ID: ${{ inputs.delivery_id || github.event.client_payload.delivery_id }}
+          REVIEW_PR: ${{ inputs.pr || needs.review.outputs.abstention_pr }}
+          REVIEW_HEAD: ${{ inputs.head || needs.review.outputs.abstention_head }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=src python3 -m tools.hosted_abstention

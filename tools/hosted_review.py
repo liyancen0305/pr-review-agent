@@ -21,6 +21,7 @@ from review_agent.light_review import boolean_commitment_facts, route_review
 from review_agent.provider import Adapter, Blocked, minimize_payload
 from review_agent.retrieval import SECRET, Corpus, retrieve
 from review_agent.snapshot import freeze
+from tools.hosted_abstention import invalid_python
 
 
 def send(path, packet, outbound=None, *, timeout=30):
@@ -116,6 +117,16 @@ def review(intake, outbound, progress=None):
         "requirement_digest": snapshot["requirement_digest"],
         "coverage_gap_count": len(snapshot["coverage_gaps"]),
     }
+    if source is None:
+        finding = invalid_python(snapshot)
+        if finding is not None:
+            return result | {
+                "status": "syntax_abstention",
+                "reason": "changed_python_syntax_invalid",
+                "finding": finding,
+                "provider_attempts": [],
+                "pr": snapshot["pr"],
+            }
     if (
         source is None
         and snapshot["format_eligible"]
@@ -337,8 +348,16 @@ def main():
         raise SystemExit(f"Coordinator receipt HTTP {exc.code}") from None
     if accepted.get("receipt_digest") != digest(packet):
         raise SystemExit("Worker returned a different receipt digest")
-    print(f"Private receipt accepted ({result['status']}).")
-    return 0 if result["status"] in {"observed_read_only_review", "format_noop"} else 2
+    reason = result.get("reason", "none")
+    print(f"Private receipt accepted ({result['status']}; reason={reason}).")
+    if result["status"] == "syntax_abstention" and os.environ.get("GITHUB_OUTPUT"):
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+            print(f"abstention_pr={result['pr']}\nabstention_head={result['head']}", file=output)
+    return (
+        0
+        if result["status"] in {"observed_read_only_review", "format_noop", "syntax_abstention"}
+        else 2
+    )
 
 
 if __name__ == "__main__":
