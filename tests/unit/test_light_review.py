@@ -101,3 +101,17 @@ def test_format_route_is_model_free(review_fixture):
         == "format"
     )
     assert not adapter.records
+
+
+def test_fully_scoped_independent_conflict_survives_unavailable_proposal(review_fixture, tmp_path):
+    original, _, _, _ = review_fixture
+    snapshot = freeze(tmp_path, original["base"], original["head"], "Disable", "Disable FEATURE.")
+    corpus = Corpus(snapshot)
+    retrieval = {"selected": [corpus.read("settings.py", 1, 1)]}
+    facts = boolean_commitment_facts(snapshot, corpus, retrieval, tmp_path)
+    adapter = Adapter("dev", scenario="malformed")
+    result = route_review(snapshot, corpus, retrieval, adapter, verified_facts=facts)
+    assert result["action"] == "confirmed_conflict"
+    assert result["decision_source"] == "independent_boolean_evidence"
+    assert result["proposal"] is None and result["deep_calls"] == 0
+    assert len(result["finding"]["evidence_ids"]) == 2

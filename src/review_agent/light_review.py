@@ -265,6 +265,20 @@ def route_review(
             )
         ):
             return result | {"action": "confirmed_conflict", "finding": fact}
+    if len(unresolved) == 1 and not packet["scope_gaps"]:
+        fact = claims[unresolved[0]].get("fact")
+        if (
+            fact
+            and fact["status"] == "directly_opposed"
+            and type(fact["expected"]) is bool
+            and type(fact["observed"]) is bool
+            and fact["expected"] != fact["observed"]
+        ):
+            return result | {
+                "action": "confirmed_conflict",
+                "finding": fact,
+                "decision_source": "independent_boolean_evidence",
+            }
     question = output["question"].strip() if output else ""
     questions = output["open_questions"] if output else []
     if output and output["action"] == "ask_author" and question and not unresolved:

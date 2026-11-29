@@ -116,6 +116,14 @@ def trap_evidence(case):
 
 
 def observe(case):
+    if case == "T05":
+        trace = Path(".local/p12/live-conflicts-repair.json")
+        rows = json.loads(trace.read_bytes())
+        if {row["case"] for row in rows} != {"T05-A", "T05-B", "T05-C"} or not all(
+            row["mode"] == "live" and row["verified"] and row["deep_calls"] == 0 for row in rows
+        ):
+            raise ValueError("live conflict controls did not satisfy the routing contract")
+        return {"status": "live_conflict_routes_verified", "trace": str(trace)}
     if case in TRAP_CASES or case in {"T33", "T47"}:
         return trap_evidence(case)
     if case in DISCRIMINATION or case in {"T07-A", "T07-B", "T15", "T16"}:
@@ -196,7 +204,14 @@ def observe(case):
             )
         ):
             raise ValueError("hosted FIFO evidence does not prove ordered execution")
-        return {"status": "hosted_fifo_verified", "run_ids": [row["run_id"] for row in rows]}
+        duplicate = json.loads(Path(".local/p12/duplicate-evidence.json").read_bytes())
+        if duplicate["attempts"] != 1 or duplicate["accepted_dispatches"] != 1:
+            raise ValueError("hosted redelivery caused duplicate dispatch")
+        return {
+            "status": "hosted_fifo_verified",
+            "run_ids": [row["run_id"] for row in rows],
+            "duplicate_run": duplicate["run_id"],
+        }
     raise ValueError("no verified live evidence adapter is available for this case")
 
 

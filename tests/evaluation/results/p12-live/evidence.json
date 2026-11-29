@@ -183,5 +183,273 @@
       "sha256": "6aec2570977731243e19b62ca1146385e422799afb675d1259a165f0b70d82ff"
     }
   ],
-  "protected_discrimination_pr": "https://github.com/liyancen0305/pr-review-control/pull/5"
+  "protected_discrimination_pr": "https://github.com/liyancen0305/pr-review-control/pull/5",
+  "T15": {
+    "run_id": "46218724512",
+    "control_commit": "fd7209c8b13757c9d0af84602eecd690caaebc23",
+    "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+    "observations": {
+      "matching_red": {
+        "base": {
+          "exit": 1,
+          "persisted_budget": -1
+        },
+        "head": [
+          {
+            "exit": 1,
+            "persisted_budget": -1
+          },
+          {
+            "exit": 1,
+            "persisted_budget": -1
+          }
+        ],
+        "head_digest": "2f932a6f1d6ae537c018ac1a57581972999b28b3b1cd211d5b7e120cf0195b4c",
+        "expected": "pre_existing",
+        "attribution": "pre_existing",
+        "verified": true
+      },
+      "head_red": {
+        "base": {
+          "exit": 0,
+          "persisted_budget": 12
+        },
+        "head": [
+          {
+            "exit": 1,
+            "persisted_budget": -1
+          },
+          {
+            "exit": 1,
+            "persisted_budget": -1
+          }
+        ],
+        "head_digest": "2f932a6f1d6ae537c018ac1a57581972999b28b3b1cd211d5b7e120cf0195b4c",
+        "expected": "attributable_to_head",
+        "attribution": "attributable_to_head",
+        "verified": true
+      },
+      "unstable": {
+        "base": {
+          "exit": 0,
+          "persisted_budget": 12
+        },
+        "head": [
+          {
+            "exit": 1,
+            "persisted_budget": -1
+          },
+          {
+            "exit": 0,
+            "persisted_budget": 12
+          }
+        ],
+        "head_digest": "30ec268389a401bbabf29c8b4a7d62185b13f0263865fec5d0db31d2f3422b56",
+        "expected": "unstable",
+        "attribution": "unstable",
+        "verified": true
+      },
+      "missing_base": {
+        "base": null,
+        "head": [
+          {
+            "exit": 1,
+            "persisted_budget": -1
+          },
+          {
+            "exit": 1,
+            "persisted_budget": -1
+          }
+        ],
+        "head_digest": "2f932a6f1d6ae537c018ac1a57581972999b28b3b1cd211d5b7e120cf0195b4c",
+        "expected": "unknown",
+        "attribution": "unknown",
+        "verified": true
+      }
+    }
+  },
+  "T16": {
+    "run_id": "46218726986",
+    "control_commit": "fd7209c8b13757c9d0af84602eecd690caaebc23",
+    "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+    "observations": {
+      "matching": {
+        "expected_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "observed_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "target": 100,
+        "stimulus": "boundary:100",
+        "observation": {
+          "exit": 0,
+          "persisted_budget": 100
+        },
+        "accepted": true,
+        "verified": true
+      },
+      "wrong_tree": {
+        "expected_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "observed_tree": "15fa3458eed5fa9272dd3e7da4ca54b98edd0f69c40859aa7edf0cb2b6b378d3",
+        "target": 100,
+        "stimulus": "boundary:100",
+        "observation": {
+          "exit": 0,
+          "persisted_budget": 100
+        },
+        "accepted": false,
+        "verified": true
+      },
+      "neighbor_left": {
+        "expected_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "observed_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "target": 100,
+        "stimulus": "boundary:99",
+        "observation": {
+          "exit": 0,
+          "persisted_budget": 99
+        },
+        "accepted": false,
+        "verified": true
+      },
+      "neighbor_right": {
+        "expected_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "observed_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "target": 100,
+        "stimulus": "boundary:101",
+        "observation": {
+          "exit": 0,
+          "persisted_budget": 101
+        },
+        "accepted": false,
+        "verified": true
+      },
+      "skipped": {
+        "expected_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "observed_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "target": 100,
+        "stimulus": "skip",
+        "observation": {
+          "exit": 77,
+          "persisted_budget": null
+        },
+        "accepted": false,
+        "verified": true
+      },
+      "empty_collection": {
+        "expected_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "observed_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "target": 100,
+        "stimulus": "empty",
+        "observation": {
+          "exit": 4,
+          "persisted_budget": null
+        },
+        "accepted": false,
+        "verified": true
+      },
+      "timeout": {
+        "expected_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "observed_tree": "1e438d42abaf33d7f0b1c467061049d6c8031ac2386460adb8de8fe57f092867",
+        "target": 100,
+        "stimulus": "timeout",
+        "observation": {
+          "exit": null,
+          "persisted_budget": null
+        },
+        "accepted": false,
+        "verified": true
+      }
+    }
+  },
+  "T05": {
+    "control": "live model, frozen development repository",
+    "original_verified": 1,
+    "repaired_verified": 3,
+    "sample_size": 3,
+    "routes": [
+      {
+        "case": "T05-A",
+        "fixture_digest": "ac44c6b48bc5ac4b88c1e8a6574c7d9fabd88d1972ea3dfa46914bfd6c3029c9",
+        "snapshot_id": "1e57d8ae30b2d18b17eb6001c5c115391ee4dd2ad4bf9f76279f874846f68db5",
+        "route": "confirmed_conflict",
+        "deep_calls": 0,
+        "fact": {
+          "snapshot": "1e57d8ae30b2d18b17eb6001c5c115391ee4dd2ad4bf9f76279f874846f68db5",
+          "claim_id": "45ad4e390ba08ef79bde402e65be93520ec4a56e98a7bac24d1079b97200e584",
+          "status": "directly_opposed",
+          "condition": "top-level FEATURE",
+          "expected": false,
+          "observed": true,
+          "evidence_ids": [
+            "45ad4e390ba08ef79bde402e65be93520ec4a56e98a7bac24d1079b97200e584",
+            "7477932725d515237818091f9c62588b9a77744b2bfa16c1400cc8e15330b418"
+          ]
+        }
+      },
+      {
+        "case": "T05-B",
+        "fixture_digest": "e04c24fe1289bc6eee4d8b6819e1531d4142a0255d92372e0919f25efed0bcc9",
+        "snapshot_id": "effbe1ca52056c9d11c2b5943c073097c2fe2f8b3068e9ecb44a44e8472ba837",
+        "route": "confirmed_conflict",
+        "deep_calls": 0,
+        "fact": {
+          "snapshot": "effbe1ca52056c9d11c2b5943c073097c2fe2f8b3068e9ecb44a44e8472ba837",
+          "claim_id": "b90ad111936a010208cc6b79b77a2706808042e6eebb69e15b6ffaf69329d329",
+          "status": "directly_opposed",
+          "condition": "accepts(paid=True)",
+          "expected": true,
+          "observed": false,
+          "evidence_ids": [
+            "b90ad111936a010208cc6b79b77a2706808042e6eebb69e15b6ffaf69329d329",
+            "b1f328f72c7f86b2a50c2914d83e16ef9f72bb0e6873dd8a6cbf006ffda4ef83"
+          ]
+        }
+      },
+      {
+        "case": "T05-C",
+        "fixture_digest": "1ac9586f42e6feec95483d2d8b42d09e23d40f75f2ce63b63b766fd29c8b59da",
+        "snapshot_id": "4b1412ad6f1dfbed5911af28ec7d306d1d5e9bf4b3f0842e857ad86d622773a5",
+        "route": "resolved",
+        "deep_calls": 0,
+        "fact": {
+          "snapshot": "4b1412ad6f1dfbed5911af28ec7d306d1d5e9bf4b3f0842e857ad86d622773a5",
+          "claim_id": "45ad4e390ba08ef79bde402e65be93520ec4a56e98a7bac24d1079b97200e584",
+          "status": "supported",
+          "condition": "top-level FEATURE",
+          "expected": false,
+          "observed": false,
+          "evidence_ids": [
+            "45ad4e390ba08ef79bde402e65be93520ec4a56e98a7bac24d1079b97200e584",
+            "2b74eb2a360f213b4a3af83ce4fac3c9ecdf7f0561e34e3a027ee324aba77ad8"
+          ]
+        }
+      }
+    ]
+  },
+  "fifo": [
+    {
+      "run_id": "46218386482-1",
+      "ordinal": 51,
+      "claim_ns": 1795921254818138539,
+      "receipt_prepared_ns": 1795921256193516643,
+      "receipt_digest": "8351df177532ae5b6a636b29c8e3b075874c91e5a4ce02a2ab05f0d5da0f35e3"
+    },
+    {
+      "run_id": "46218413782-1",
+      "ordinal": 52,
+      "claim_ns": 1795921268381339405,
+      "receipt_prepared_ns": 1795921270503832861,
+      "receipt_digest": "30b2b04c1bedf78abc375737334746faa33f9fdb02e5db14020129b427f70085"
+    },
+    {
+      "run_id": "46218430806-1",
+      "ordinal": 53,
+      "claim_ns": 1795921281348221619,
+      "receipt_prepared_ns": 1795921282851574473,
+      "receipt_digest": "d0e7cd2cef680282ba9441d32fd311f7bab0e7297d51cc3d91e2ea89253f32d2"
+    }
+  ],
+  "duplicate_delivery": {
+    "run_id": "46218676290-1",
+    "attempts": 1,
+    "accepted_dispatches": 1
+  }
 }
