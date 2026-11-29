@@ -123,7 +123,13 @@ test("read-only run view requires an explicit repository allowlist", async () =>
     const scopedHtml = await (await fetchWorker(new Request(run), scoped)).text();
     assert.doesNotMatch(scopedHtml, /Other versions/);
     assert.equal((await fetchWorker(new Request(run, {method: "POST"}), publicEnv)).status, 404);
-    assert.equal((await fetchWorker(new Request("https://local/"), env)).status, 200);
+    const root = new Request("https://local/");
+    assert.match(await (await fetchWorker(root, env)).text(), /No public runs yet/);
+    const index = await (await fetchWorker(root, scoped)).text();
+    assert.match(index, new RegExp(snapshot_id));
+    assert.doesNotMatch(index, new RegExp(privateSnapshot.snapshot_id));
+    assert.doesNotMatch(index, /fixture prompt text/);
+    assert.match(index, /PR #1.*pending/);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
 
@@ -455,12 +461,24 @@ test("demo monitoring admits only signed, scoped and minimized updates", async (
     assert.doesNotMatch(page, /private|Create and update/);
     assert.equal((await call("stop-probe", {action: "start"})).status, 200);
     assert.match(await (await view()).text(), /Sandbox active/);
-    assert.equal((await fetchWorker(new Request("https://local/operator/stop", {method: "POST"}), env)).status, 401);
-    assert.equal((await fetchWorker(new Request("https://local/operator/stop", {method: "POST",
-      headers: {authorization: "Bearer stop-test"}}), env)).status, 200);
+    const stopPath = "/runs/" + snapshot_id + "/stop/123-1";
+    assert.match(await (await view()).text(), new RegExp(stopPath));
+    const browserStop = (path: string, token?: string) => fetchWorker(new Request("https://local" + path, {
+      method: "POST", headers: token ? {authorization: "Bearer " + token} : {},
+    }), env);
+    assert.equal((await browserStop(stopPath)).status, 401);
+    assert.equal((await browserStop(stopPath, "wrong")).status, 401);
+    assert.equal((await browserStop(stopPath.replace("123-1", "998-1"), "stop-test")).status, 409);
+    assert.equal((await browserStop(stopPath, "stop-test")).status, 200);
+    assert.equal((await browserStop(stopPath, "stop-test")).status, 409);
     assert.equal((await call("demo-progress", progress)).status, 409);
     assert.equal((await call("stop-probe", {action: "finish", start_epoch: 0, stop_epoch: 1,
       cancelled: true, container_absent: true, process_exit: 137})).status, 200);
     assert.match(await (await view()).text(), /Cancellation confirmed · container absent · exit 137/);
+    assert.deepEqual(await DB.prepare("SELECT stop_epoch,stopped FROM control_history").first(),
+      {stop_epoch: 1, stopped: 1});
+    const index = await (await fetchWorker(new Request("https://local/"), env)).text();
+    assert.match(index, new RegExp(snapshot_id));
+    assert.match(index, /PR #1.*cancelled/);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

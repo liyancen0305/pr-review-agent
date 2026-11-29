@@ -15,6 +15,6 @@ as unobserved until the corresponding external action is verified.
 
 Ordinary syntax abstentions are posted by `github-actions[bot]`. Fixture
 evidence reviews and formatting commits use the scoped GitHub App. Run links
-point to the Worker at `/runs/<snapshot-id>`. The root is the landing page.
+point to the Worker at `/runs/<snapshot-id>`. The landing page indexes recent public runs.
 The control-repository approver, `liyancen-approver`, is the project owner's
 second account.

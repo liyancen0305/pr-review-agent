@@ -151,7 +151,8 @@ also await protected verification and author delivery.
 
 Fixture reviews and formatting commits are published by the GitHub App.
 New bot reviews and fixture formatting commit messages link to the matching
-Worker run view at `/runs/<snapshot-id>`. The Worker root is a landing page.
+Worker run view at `/runs/<snapshot-id>`. The Worker landing page lists recent public runs. The fixture run view shows
+live progress and offers authenticated Stop for the active sandbox.
 The control-repository approver, `liyancen-approver`, is the project owner's
 second account. The branch protection approval is account separation within
 the project owner's accounts.

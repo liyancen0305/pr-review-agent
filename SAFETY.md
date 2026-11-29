@@ -30,8 +30,10 @@ inputs and must remain in the external offline evaluator.
 
 The fixture formatting writer and completed fixture reviews use the scoped
 GitHub App. Ordinary syntax abstentions use `github-actions[bot]` and a
-commit-bound Worker permit. The root Worker URL is a landing page. Run views
+commit-bound Worker permit. The Worker landing page lists recent runs within the public run scope. Run views
 use `/runs/<snapshot-id>` and expose status through the public repository gate.
 An observed public review makes its linked snapshot visible through that gate.
+The browser Stop control requires the operator token and checks the exact
+active fixture sandbox and its epoch before advancing the global Stop epoch.
 The control-repository approver, `liyancen-approver`, is the project owner's
 second account. The branch rule enforces separate GitHub accounts.

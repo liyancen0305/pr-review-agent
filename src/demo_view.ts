@@ -7,7 +7,7 @@ export function demoFixture(env: Env, repository: number, pr: number) {
 
 export const demoSteps = ["Inspecting frozen PR", "Reviewing changes", "Receipt prepared"];
 export const demoRoles = ["embed", "light", "deep"];
-export const demoStates = ["started", "success", "invalid", "timeout"];
+export const demoStates = ["started", "success", "invalid", "timeout", "dispatch_denied"];
 export const demoDecisions = ["ask_author", "investigate", "confirmed_conflict", "resolved", "review_complete"];
 
 export async function saveDemoProgress(env: Env, data: Record<string, unknown>, run: string,
@@ -61,21 +61,41 @@ export const demoBrowserScript = `
       if (!response.ok) return;
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
       document.querySelector("main").replaceChildren(...page.querySelector("main").childNodes);
+      const status = document.querySelector("#operator-status");
+      if (status && result) status.textContent = result;
     } catch {
       // Keep the last observed state if a refresh fails.
     } finally {
       setTimeout(refresh, 1000);
     }
   };
-  document.addEventListener("click", async event => {
-    if (event.target.id !== "stop-run" || event.target.disabled) return;
-    event.target.disabled = true;
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = '<form method="dialog"><p>Stop the demo sandbox and cancel pending reviews.</p><label>Operator token <input name="token" type="password" required autocomplete="off"></label> <button value="stop">Confirm Stop</button> <button value="cancel" formnovalidate>Cancel</button></form>';
+  document.body.append(dialog);
+  const input = dialog.querySelector("input");
+  let endpoint;
+  let result;
+  document.addEventListener("click", event => {
+    if (event.target.id !== "stop-run" || dialog.open) return;
+    endpoint = event.target.dataset.stop;
+    dialog.returnValue = "";
+    input.value = "";
+    dialog.showModal();
+  });
+  dialog.addEventListener("close", async () => {
+    const token = input.value;
+    input.value = "";
+    if (dialog.returnValue !== "stop" || !token || !endpoint) return;
     try {
-      const response = await fetch("/operator/stop", {method: "POST"});
-      if (!response.ok) document.querySelector("#operator-status").textContent = "Stop denied";
+      const response = await fetch(endpoint, {
+        method: "POST", headers: {authorization: "Bearer " + token},
+      });
+      result = response.ok ? "Stop requested" : "Stop denied or sandbox no longer active";
     } catch {
-      document.querySelector("#operator-status").textContent = "Stop request failed";
+      result = "Stop request failed";
     }
+    const status = document.querySelector("#operator-status");
+    if (status) status.textContent = result;
   });
   setTimeout(refresh, 1000);
 `;

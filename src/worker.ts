@@ -181,7 +181,8 @@ function page(title: string, body: string, live = false): Response {
   );
 }
 
-async function controlRequest(request: Request, env: Env, stopped: boolean): Promise<Response> {
+async function controlRequest(request: Request, env: Env, stopped: boolean,
+    probe?: {snapshot: string, run: string}): Promise<Response> {
   if (request.method !== "POST") return json({error: "not found"}, 404);
   const authorization = request.headers.get("authorization");
   if (!env.STOP_TOKEN || !authorization) return json({error: "unauthorized"}, 401);
@@ -191,6 +192,16 @@ async function controlRequest(request: Request, env: Env, stopped: boolean): Pro
   let mismatch = 0;
   for (let i = 0; i < expected.length; i++) mismatch |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
   if (mismatch) return json({error: "unauthorized"}, 401);
+  if (probe) {
+    const next = await env.DB.prepare(
+      "UPDATE control SET stopped=1,stop_epoch=stop_epoch+1 WHERE singleton=1 AND stopped=0 " +
+      "AND EXISTS(SELECT 1 FROM hosted_stop_probes p JOIN deliveries d USING(delivery_id) " +
+      "WHERE p.run_id=? AND d.snapshot_id=? AND d.repository_id=? AND d.pr=? " +
+      "AND p.start_epoch=control.stop_epoch AND p.receipt IS NULL) RETURNING stop_epoch",
+    ).bind(probe.run, probe.snapshot, Number(env.ACTIONS_REPOSITORY_ID), Number(env.DEMO_RUN_PR))
+      .first<{stop_epoch: number}>();
+    return next ? json({stopped: true, stop_epoch: next.stop_epoch}) : json({error: "sandbox no longer active"}, 409);
+  }
   const next = await env.DB.prepare(
     "UPDATE control SET stopped=?,stop_epoch=stop_epoch+(stopped<>?) " +
     "WHERE singleton=1 RETURNING stopped,stop_epoch",
@@ -204,6 +215,9 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/webhook") return intake(request, env);
   if (pathname === "/operator/stop") return controlRequest(request, env, true);
   if (pathname === "/operator/resume") return controlRequest(request, env, false);
+  const browserStop = /^\/runs\/([a-f0-9]{64})\/stop\/(\d{1,20}-\d{1,10})$/.exec(pathname);
+  if (browserStop && env.DEMO_RUN_PR)
+    return controlRequest(request, env, true, {snapshot: browserStop[1], run: browserStop[2]});
   if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt" ||
       pathname === "/coordinator/source" || pathname === "/coordinator/stop-probe" ||
       pathname === "/coordinator/author-write" || pathname === "/coordinator/demo-progress" ||
@@ -219,7 +233,7 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
     return new Response(demoBrowserStyle, {headers: {
       "Content-Type": "text/css; charset=utf-8", "X-Content-Type-Options": "nosniff",
     }});
-  if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
+  if (pathname === "/") return recentRuns(env);
   const match = /^\/runs\/([a-f0-9]{64})$/.exec(pathname);
   if (!match) return json({error: "not found"}, 404);
 
@@ -279,6 +293,46 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   return page("Review intake", `<h1>Pull request #${escapeHtml(summary.pr)}</h1><dl>${fields}</dl>${history}`);
 }
 
+async function recentRuns(env: Env) {
+  const empty = () => page("PR Review Agent", "<h1>PR Review Agent</h1><p>No public runs yet.</p>");
+  let repositories: unknown;
+  let snapshots: unknown;
+  try {
+    repositories = JSON.parse(env.PUBLIC_RUN_REPOSITORY_IDS ?? "[]");
+    snapshots = JSON.parse(env.PUBLIC_RUN_SNAPSHOT_IDS ?? "null");
+  } catch { return empty(); }
+  if (!Array.isArray(repositories) || !repositories.length ||
+      (snapshots !== null && !Array.isArray(snapshots))) return empty();
+  const result = await env.DB.prepare(
+    "SELECT coalesce(json_group_array(json_object('snapshot',snapshot,'repository',repository," +
+    "'pr',pr,'status',status)),'[]') AS runs FROM (" +
+    "SELECT s.snapshot_id AS snapshot,d.repository_id AS repository,d.pr," +
+    "CASE WHEN o.status='cancelled' THEN 'cancelled' ELSE " +
+    "coalesce(json_extract(h.receipt,'$.receipt.result.status')," +
+    "CASE WHEN h.lease_until>unixepoch() THEN 'running' ELSE o.status END) END AS status " +
+    "FROM deliveries d JOIN snapshots s USING(snapshot_id) JOIN outbox o USING(delivery_id) " +
+    "LEFT JOIN hosted_reviews h USING(delivery_id) " +
+    "WHERE d.repository_id IN (SELECT value FROM json_each(?)) " +
+    "AND (? OR d.snapshot_id IN (SELECT value FROM json_each(?)) OR (d.repository_id=? AND d.pr=?) " +
+    "OR EXISTS(SELECT 1 FROM hosted_author_writes w JOIN deliveries observed USING(delivery_id) " +
+    "WHERE observed.snapshot_id=d.snapshot_id AND w.github_review_id IS NOT NULL)) " +
+    "AND d.rowid=(SELECT max(same.rowid) FROM deliveries same WHERE same.snapshot_id=d.snapshot_id) " +
+    "ORDER BY d.rowid DESC LIMIT 20)",
+  ).bind(JSON.stringify(repositories), snapshots === null ? 1 : 0, JSON.stringify(snapshots ?? []),
+    Number(env.ACTIONS_REPOSITORY_ID) || 0, Number(env.DEMO_RUN_PR) || 0)
+    .first<{runs: string}>();
+  const rows = JSON.parse(result?.runs ?? "[]") as {
+    snapshot: string, repository: number, pr: number, status: string,
+  }[];
+  if (!rows.length) return empty();
+  const items = rows.map(row => {
+    const repo = row.repository === Number(env.ACTIONS_REPOSITORY_ID) && env.ACTIONS_REPOSITORY
+      ? env.ACTIONS_REPOSITORY : "Repository " + row.repository;
+    return `<li><a href="/runs/${escapeHtml(row.snapshot)}">${escapeHtml(repo)} · PR #${row.pr}</a> · ${escapeHtml(row.status)}</li>`;
+  }).join("");
+  return page("PR Review Agent", `<h1>PR Review Agent</h1><h2>Recent runs</h2><ul>${items}</ul>`);
+}
+
 async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
   const progress = summary.run_id ? await env.DB.prepare(
     "SELECT progress FROM demo_run_progress WHERE run_id=?",
@@ -309,7 +363,7 @@ async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
     probe.exit !== null ? `Cancellation confirmed · container absent · exit ${probe.exit} · Stop epoch ${probe.cancellation_epoch}` :
       probe.stopped ? `Stop epoch ${probe.stop_epoch} · waiting for cancellation receipt` :
         `Sandbox active · start epoch ${probe.start_epoch}`}</p>${
-    probe.exit === null && !probe.stopped ? '<button id="stop-run">Stop</button><p id="operator-status"></p>' : ""}</section>` : "";
+    probe.exit === null && !probe.stopped && probe.start_epoch === probe.stop_epoch ? `<button id="stop-run" data-stop="/runs/${snapshot}/stop/${escapeHtml(probe.run_id)}">Stop</button><p id="operator-status" role="status"></p>` : ""}</section>` : "";
   return page("Live review", `<h1>Live review · PR #${summary.pr}</h1>
     <p>Run ${escapeHtml(summary.run_id ?? "pending")} · head ${escapeHtml(summary.head.slice(0, 12))}</p>
     <h2>${escapeHtml(step)}</h2>${actions}<p>Decision ${escapeHtml(current?.decision ?? "pending")}</p>
