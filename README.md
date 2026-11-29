@@ -9,7 +9,7 @@ verified formatting. Semantic patches and tests remain author-applied.
 signed GitHub intake and dispatches the hosted coordinator through Cloudflare
 Queues. The coordinator returns signed evidence to D1. P11 verified 20 hosted
 Trap Pack execution seals. The current evidence check verifies 20 of the 21
-core groups. T33 awaits the cohort-bound offline behavioral grade.
+core groups. The cohort-bound offline behavioral check failed T33.
 The 2:09 browser recording follows fixture PR #2 from trigger through protected
 verification to the review and App formatting commit. It then shows the
 authenticated Stop control and cancellation audit for a separate sandbox run.
