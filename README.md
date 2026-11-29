@@ -9,8 +9,11 @@ verified formatting. Semantic patches and tests remain author-applied.
 signed GitHub intake and dispatches the hosted coordinator through Cloudflare
 Queues. The coordinator returns signed evidence to D1. P11 verified 20 hosted
 Trap Pack execution seals. P12 recorded live evidence for all 21 core groups.
-The 89-second recording shows the unattended review and a separate in-flight
-Stop. [Download the live demo](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/live-demo.mp4).
+The 2:27 browser recording follows one fixture PR from trigger to review and
+formatting commit, then shows cancellation of a separate in-flight sandbox.
+[Download the live demo](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final.mp4) ·
+[Run view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f) ·
+[Trace](traces/p12-visual-demo/run.json).
 
 ## Try the local pilot
 

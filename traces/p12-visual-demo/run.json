@@ -1,0 +1,129 @@
+{
+  "head": "985c456d024fbca0e64e2ef39acf241f38f5e45d",
+  "snapshot": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f",
+  "delivery": "810efeda-eba8-11f1-8ef9-4d848ee73e12",
+  "format_commit": "https://github.com/liyancen0305/pr-review-agent/commit/7e7c1ab83eb4cce82a441476045511384cf3442e",
+  "hosted_run": "46222410397-1",
+  "control_run": "46222431446",
+  "writer_run": "46222487869",
+  "author_review": "https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6101315505",
+  "stop_run": "46222539873",
+  "receipt": {
+    "action": "finish",
+    "cancelled": true,
+    "container_absent": true,
+    "delivery_id": "810efeda-eba8-11f1-8ef9-4d848ee73e12",
+    "process_exit": 137,
+    "run_id": "46222539873-1",
+    "start_epoch": 6,
+    "stop_epoch": 7
+  },
+  "elapsed_seconds": 142.98,
+  "video": {
+    "sha256": "26467a61b56a6e24d9f6dc28891489769cd6246de55921518db9085d299c131e",
+    "duration_seconds": 147.68,
+    "size_bytes": 1614416,
+    "codec_name": "h264",
+    "width": 1920,
+    "height": 1080
+  },
+  "source_commit": "349eef87a52ddfeed6ed3e77c394988fd4ad1134",
+  "run_view": "https://pr-review-agent.liyancen-pr-review.workers.dev/runs/4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f",
+  "review_actions": "https://github.com/liyancen0305/pr-review-agent/actions/runs/46222410397",
+  "protected_actions": "https://github.com/liyancen0305/pr-review-control/actions/runs/46222431446",
+  "writer_actions": "https://github.com/liyancen0305/pr-review-agent/actions/runs/46222487869",
+  "stop_actions": "https://github.com/liyancen0305/pr-review-agent/actions/runs/46222539873",
+  "hosted_audit": {
+    "receipt_digest": "d49e05a36c23aeaa7164475adcec9600b1756e0ceceb344727e97c76522639c2",
+    "event_chain_head": "38cab1c9eb76a6885a2e9bf284c0a650a01eb7eb98e8247de8503a7a747d9e12",
+    "events": [
+      {
+        "event_hash": "522548ad9075c0e497b57b8ba0381865546504aa20d451162815bc756cdd2f67",
+        "kind": "hosted_delivery_claimed",
+        "payload": "{\"delivery_id\":\"810efeda-eba8-11f1-8ef9-4d848ee73e12\"}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "run_id": "46222410397-1",
+        "seq": 1,
+        "time": 1795924451963142711,
+        "version_id": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f"
+      },
+      {
+        "event_hash": "e5ab7dfa521b68d0ea3f35b439624e897a82d5720363fde23eb1b3c6a3303a48",
+        "kind": "hosted_input_admitted",
+        "payload": "{\"input_digest\":\"34ce14cb009667d022dde92d64ed5b9cdfc5a9fda64e1ef8158ec63add77141e\",\"kind\":\"pull_request\"}",
+        "prev_hash": "522548ad9075c0e497b57b8ba0381865546504aa20d451162815bc756cdd2f67",
+        "run_id": "46222410397-1",
+        "seq": 2,
+        "time": 1795924451963186293,
+        "version_id": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f"
+      },
+      {
+        "event_hash": "6ca2ae41f6e47c23b2a1e2edad7f36943a47132ccbdb7685ab9a0934220d7a6b",
+        "kind": "hosted_claim_capture",
+        "payload": "{\"refs\":[{\"ref\":\"coordinator-claim-url\",\"sent\":true,\"sha256\":\"1822cf5d6eabd7ce81fcd67e4301702477af3b0565af9d560d3b643f456faf61\"},{\"ref\":\"coordinator-claim-body\",\"sent\":true,\"sha256\":\"2f196558ab11f1e43ab3b5b32b489f1e49847ba189e506d535eac1d278e1e9e4\"}]}",
+        "prev_hash": "e5ab7dfa521b68d0ea3f35b439624e897a82d5720363fde23eb1b3c6a3303a48",
+        "run_id": "46222410397-1",
+        "seq": 3,
+        "time": 1795924451963203784,
+        "version_id": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f"
+      },
+      {
+        "event_hash": "e075f2571c66c9d70fd29a928046ee241608f12f8d98162b92f3830ffd31dda4",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"provider-b86725ee-40e9-425e-ba38-ac2368d5cf39\",\"sent\":true,\"sha256\":\"1c6f3754e64edc7a6c257ccd409353a44fd478352edcd17d9f47cc716939edec\"}",
+        "prev_hash": "6ca2ae41f6e47c23b2a1e2edad7f36943a47132ccbdb7685ab9a0934220d7a6b",
+        "run_id": "46222410397-1",
+        "seq": 4,
+        "time": 1795924461588126282,
+        "version_id": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f"
+      },
+      {
+        "event_hash": "7df1c6cf89c948ceba68316f67279b1630dffa95b1fa58732c00a81fbd789768",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"provider-url-b86725ee-40e9-425e-ba38-ac2368d5cf39\",\"sent\":true,\"sha256\":\"73899f6146160b44431d14f7a5ebac4c6778bd7de367433982388315e733f72f\"}",
+        "prev_hash": "e075f2571c66c9d70fd29a928046ee241608f12f8d98162b92f3830ffd31dda4",
+        "run_id": "46222410397-1",
+        "seq": 5,
+        "time": 1795924461588169137,
+        "version_id": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f"
+      },
+      {
+        "event_hash": "08ddd9cf8b0f7186024b758578cc38593579c623e51c5c5401a94801cbd6e9d2",
+        "kind": "hosted_review_finished",
+        "payload": "{\"result_digest\":\"6406cee2f21196b843aa83eefb5e176eafb9b5c4958d842399afb2f72fe8cc57\",\"status\":\"partial\"}",
+        "prev_hash": "7df1c6cf89c948ceba68316f67279b1630dffa95b1fa58732c00a81fbd789768",
+        "run_id": "46222410397-1",
+        "seq": 6,
+        "time": 1795924461976375480,
+        "version_id": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f"
+      },
+      {
+        "event_hash": "38cab1c9eb76a6885a2e9bf284c0a650a01eb7eb98e8247de8503a7a747d9e12",
+        "kind": "hosted_receipt_prepared",
+        "payload": "{\"outbound_manifest_digest\":\"96608f67c01f1a597c7b3d597215dbbda06d0271f3f53b130b4da98480a3564c\"}",
+        "prev_hash": "08ddd9cf8b0f7186024b758578cc38593579c623e51c5c5401a94801cbd6e9d2",
+        "run_id": "46222410397-1",
+        "seq": 7,
+        "time": 1795924461976467214,
+        "version_id": "4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f"
+      }
+    ]
+  },
+  "monitor_observation": {
+    "step": "Receipt prepared",
+    "calls": [
+      {
+        "role": "light",
+        "status": "invalid",
+        "neurons": 9.432863235473633
+      }
+    ],
+    "decision": "investigate",
+    "workflow": {
+      "phase": "published",
+      "actions_run": "46222487869"
+    }
+  },
+  "captured_seconds": 152.69,
+  "clip_speed": "1"
+}
