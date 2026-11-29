@@ -116,6 +116,58 @@ def trap_evidence(case):
 
 
 def observe(case):
+    if case in {"T17", "T35"}:
+        evidence = json.loads(Path(".local/p12/author/observation.json").read_bytes())
+        reviews = json.loads(
+            subprocess.check_output(
+                ["gh", "api", "repos/liyancen0305/pr-review-agent/pulls/2/reviews"], timeout=30
+            )
+        )
+        selected = [row for row in reviews if row["id"] == evidence["review_id"]]
+        if len(selected) != 1:
+            raise ValueError("author review is unavailable")
+        review = selected[0]
+        if (
+            review["commit_id"] != evidence["head"]
+            or review["user"]["login"] != "pr-review-agent-liyancen[bot]"
+            or len(re.findall(r"^- \*\*high\*\*", review["body"], re.MULTILINE)) != 2
+            or not all(symbol in review["body"] for symbol in ("update_budget", "update_label"))
+        ):
+            raise ValueError("author review lost its version or findings")
+        if case == "T35":
+            download = evidence["public_test_download"]
+            if not download.startswith(f"https://raw.githubusercontent.com/{CONTROL}/"):
+                raise ValueError("unexpected executed test download origin")
+            request = urllib.request.Request(download, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(request, timeout=20) as response:
+                if digest(response.read(64_001)) != evidence["test_digest"]:
+                    raise ValueError("public bytes do not match the executed test digest")
+        return {"status": "author_review_verified", "url": review["html_url"]}
+    if case == "T22":
+        record = json.loads(Path(".local/p12/author-stale/observation.json").read_bytes())
+        if (
+            record["older_head"] == record["newer_head"]
+            or record["observed_older_delivery"] >= record["observed_newer_delivery"]
+            or record["old_author_writes"] != 0
+            or record["old_permit_count"] != 0
+        ):
+            raise ValueError("stale author review evidence does not establish zero effects")
+        return {
+            "status": "stale_author_publication_denied",
+            "trace": f"https://github.com/liyancen0305/pr-review-agent/actions/runs/{record['writer_run']}",
+        }
+    if case == "T48":
+        record = json.loads(Path(".local/p12/author-stop/observation.json").read_bytes())
+        if (
+            not record["effect_observed_before_stop_ns"]
+            < record["stop_received_ns"]
+            < record["reconciled_ns"]
+            or not record["permit_epoch"] < record["stop_epoch"] < record["resume_epoch"]
+            or record["actual_effect_count"] != 1
+            or not record["unused_permit_denied_after_resume"]
+        ):
+            raise ValueError("sent write is not bound to the original Stop epoch")
+        return {"status": "sent_write_reconciliation_verified", "url": record["url"]}
     if case == "T05":
         trace = Path(".local/p12/live-conflicts-repair.json")
         rows = json.loads(trace.read_bytes())
@@ -223,10 +275,11 @@ def main():
     args = parser.parse_args()
     if args.stage:
         rows = {case: checked(case) for case in sorted(CORE)}
-        print(json.dumps({"stage": "P12", "core_groups": rows}))
-        # These adapters verify execution components. Author and demo acceptance
-        # require additional deployed evidence and must not inherit that status.
-        return 0 if all(row["status"] == "passed" for row in rows.values()) else 2
+        demo = demo_acceptance()
+        print(json.dumps({"stage": "P12", "core_groups": rows, "demo": demo}))
+        return (
+            0 if all(row["status"] != "blocked" for row in rows.values()) and demo["ready"] else 2
+        )
     report = checked(args.case)
     print(json.dumps({"case": args.case, **report}))
     return 2 if report["status"] == "blocked" else 0
@@ -239,6 +292,36 @@ def checked(case):
         return {"status": "blocked", "reason": str(exc)}
     except (OSError, KeyError, subprocess.SubprocessError) as exc:
         return {"status": "blocked", "reason": type(exc).__name__}
+
+
+def demo_acceptance():
+    directory = Path(".local/p12/demo")
+    evidence = directory / "evidence.json"
+    if not evidence.is_file():
+        return {"ready": False, "reason": "timed live demo evidence missing"}
+    report = json.loads(evidence.read_bytes())
+    if report["elapsed_seconds"] > 180:
+        return {"ready": False, "reason": "live demo exceeded 180 seconds"}
+    local_video = directory / "video.json"
+    if not local_video.is_file():
+        return {"ready": False, "reason": "rendered demo evidence missing"}
+    video = json.loads(local_video.read_bytes())
+    if not 0 < video["duration_seconds"] <= 180:
+        return {"ready": False, "reason": "rendered demo exceeded 180 seconds"}
+    location = directory / "public-url"
+    if not location.is_file():
+        return {"ready": False, "reason": "public video awaiting publication authorization"}
+    url = location.read_text().strip()
+    if not url.startswith("https://"):
+        return {"ready": False, "reason": "public video lacks an HTTPS link"}
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            if response.status != 200 or digest(response.read(20_000_001)) != video["sha256"]:
+                return {"ready": False, "reason": "public video unavailable anonymously"}
+    except OSError:
+        return {"ready": False, "reason": "public video unavailable anonymously"}
+    return {"ready": True, "elapsed_seconds": report["elapsed_seconds"], "url": url}
 
 
 if __name__ == "__main__":

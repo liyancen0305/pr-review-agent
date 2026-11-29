@@ -412,5 +412,19 @@ rubric review is advisory. Its aggregate results are in
   attempt and rejected its callback. Scheduled redrive and a bounded
   dispatch reservation are deployed.
 - [Control PR #6](https://github.com/liyancen0305/pr-review-control/pull/6)
-  gates protected T15 and T16. The main demo recording and remaining
-  live author-delivery and writer checks are pending.
+  merged. Protected T15 distinguished all four histories, and T16
+  accepted only the exact input on the matching tree.
+- [Control PR #7](https://github.com/liyancen0305/pr-review-control/pull/7)
+  merged at the independently approved revision. The protected controller
+  signed the two failures on the exact fixture PR head and requirements.
+  The App published both findings and the receipt-matched test.
+- The stale author run [46219828440](https://github.com/liyancen0305/pr-review-agent/actions/runs/46219828440)
+  declined before reserving; no review was published on its older head.
+  During [run 46219701150](https://github.com/liyancen0305/pr-review-agent/actions/runs/46219701150)
+  the transport response was held until Stop advanced the epoch. D1 then
+  reconciled the one actual review to its original reservation, and
+  the unused permit remained invalid after Resume.
+- The timed demo completed in 85 seconds. It drove a real GitHub webhook,
+  protected verification, [App review](https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6101228376),
+  and [remote Stop](https://github.com/liyancen0305/pr-review-agent/actions/runs/46220148145)
+  without intervention after the driver started.

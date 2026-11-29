@@ -451,5 +451,59 @@
     "run_id": "46218676290-1",
     "attempts": 1,
     "accepted_dispatches": 1
+  },
+  "author_delivery": {
+    "review_id": 6101202416,
+    "review_url": "https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6101202416",
+    "writer_run": "46219363919",
+    "controller_run": "46219227540",
+    "head": "cbf10da6eef71d6b3d3ecc9dfe05eb97496ef341",
+    "findings": 2,
+    "test_digest": "e3e71309204d534d19becf0ce0096548d23c99506213bc1ba11451cf84da40d6",
+    "public_test_download": "https://raw.githubusercontent.com/liyancen0305/pr-review-control/baf4f30c82a77d9fd94adb786763e2f35bcaa521/author/check.py"
+  },
+  "stale_author": {
+    "protected_run": "46219739931",
+    "writer_run": "46219828440",
+    "older_head": "568be402416aac09576307171ee64e8bd251cf98",
+    "newer_head": "a7180025e9a5a459b102b4a018d79c959ee9a752",
+    "old_author_writes": 0,
+    "old_permit_count": 0,
+    "observed_older_delivery": 57,
+    "observed_newer_delivery": 58
+  },
+  "sent_write_stop": {
+    "writer_run_id": "46219701150-1",
+    "review_id": 6101214074,
+    "url": "https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6101214074",
+    "head": "23b65a781875595b3ecabe4f4d52dd66450bd938",
+    "permit_epoch": 2,
+    "stop_epoch": 3,
+    "resume_epoch": 4,
+    "effect_observed_before_stop_ns": 1795922278922931459,
+    "stop_received_ns": 1795922279133283034,
+    "reconciled_ns": 1795922280443292815,
+    "actual_effect_count": 1,
+    "unused_permit_denied_after_resume": true
+  },
+  "timed_demo": {
+    "head": "d6c581d03b3ee5854a8b710c5fd24ad6cc4df2d2",
+    "hosted_run": "46220074273-1",
+    "control_run": "46220097293",
+    "writer_run": "46220125214",
+    "author_review": "https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6101228376",
+    "stop_run": "46220148145",
+    "stop_epoch": 5,
+    "receipt": {
+      "action": "finish",
+      "cancelled": true,
+      "container_absent": true,
+      "delivery_id": "729e1802-eb7d-11f1-96ed-9018fd1ae50e",
+      "process_exit": 137,
+      "run_id": "46220148145-1",
+      "start_epoch": 4,
+      "stop_epoch": 5
+    },
+    "elapsed_seconds": 84.99
   }
 }
