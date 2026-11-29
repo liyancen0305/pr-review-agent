@@ -61,3 +61,16 @@ export const demoBrowserScript = `
   });
   setTimeout(refresh, 1000);
 `;
+
+export const demoBrowserStyle = `
+  :root {color-scheme: light; font-family: system-ui, sans-serif; color: #17263a; background: #f1f5f9}
+  main {box-sizing: border-box; max-width: 65rem; margin: 3rem auto; padding: 2.25rem 3rem;
+    background: white; border: 1px solid #d6e0ec; border-radius: .75rem}
+  h1 {margin: 0; font-size: 2.5rem; letter-spacing: -.035em}
+  h2 {font-size: 1.4rem; margin: 1.5rem 0 .45rem}
+  p, li {font-size: 1.15rem; margin-block: .5rem; line-height: 1.45}
+  ol {padding-left: 1.6rem}
+  section {border-top: 1px solid #d6e0ec; margin-top: 1.8rem; padding-top: .3rem}
+  button {font: inherit; font-weight: 700; padding: .55rem 1.35rem; color: white; background: #a51f34;
+    border: 0; border-radius: .35rem; cursor: pointer}
+`;

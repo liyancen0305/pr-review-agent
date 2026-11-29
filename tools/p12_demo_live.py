@@ -183,7 +183,7 @@ def main_demo(checkout, *, visual=False, on_snapshot=None):
     print("Protected tests observed both independent persistence regressions.", flush=True)
     fields = {"delivery_id": row["delivery_id"], "receipt": raw}
     if visual:
-        fields["demo_format"] = True
+        fields["demo_format"] = "true"
     writer = dispatch("p12-author.yml", REPO, fields)
     success(REPO, writer)
     reviews = json.loads(cli("gh", "api", f"repos/{REPO}/pulls/2/reviews"))

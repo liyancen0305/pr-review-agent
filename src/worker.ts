@@ -1,5 +1,5 @@
 /** Authenticated intake and an explicitly enabled, read-only run view. */
-import {demoBrowserScript, demoFixture, saveDemoProgress} from "./demo_view";
+import {demoBrowserScript, demoBrowserStyle, demoFixture, saveDemoProgress} from "./demo_view";
 import {dispatchReview} from "./github_dispatch";
 
 export interface Statement {
@@ -170,12 +170,12 @@ const escapeHtml = (value: unknown) => String(value).replace(/[&<>"']/g, charact
 
 function page(title: string, body: string, live = false): Response {
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main>${live ? '<script src="/demo-monitor.js" defer></script>' : ""}</body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${live ? '<link rel="stylesheet" href="/demo-monitor.css">' : ""}</head><body><main>${body}</main>${live ? '<script src="/demo-monitor.js" defer></script>' : ""}</body></html>`,
     {headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" +
-        (live ? "; script-src 'self'; connect-src 'self'" : ""),
+        (live ? "; script-src 'self'; style-src 'self'; connect-src 'self'" : ""),
       "X-Content-Type-Options": "nosniff",
     }},
   );
@@ -212,6 +212,10 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/demo-monitor.js" && env.DEMO_RUN_PR)
     return new Response(demoBrowserScript, {headers: {
       "Content-Type": "text/javascript; charset=utf-8", "X-Content-Type-Options": "nosniff",
+    }});
+  if (pathname === "/demo-monitor.css" && env.DEMO_RUN_PR)
+    return new Response(demoBrowserStyle, {headers: {
+      "Content-Type": "text/css; charset=utf-8", "X-Content-Type-Options": "nosniff",
     }});
   if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
   const match = /^\/runs\/([a-f0-9]{64})$/.exec(pathname);
@@ -276,17 +280,18 @@ async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
     step: string, calls: {role: string, status: string, neurons: number | null}[], decision?: string,
   };
   const probe = await env.DB.prepare(
-    "SELECT p.run_id,p.start_epoch,c.stop_epoch,c.stopped,json_extract(p.receipt,'$.process_exit') AS exit " +
+    "SELECT p.run_id,p.start_epoch,c.stop_epoch,c.stopped,json_extract(p.receipt,'$.process_exit') AS exit, " +
+    "json_extract(p.receipt,'$.stop_epoch') AS cancellation_epoch " +
     "FROM hosted_stop_probes p JOIN deliveries d USING(delivery_id) JOIN control c ON c.singleton=1 " +
     "WHERE d.snapshot_id=? ORDER BY p.rowid DESC LIMIT 1",
-  ).bind(snapshot).first<{run_id: string, start_epoch: number, stop_epoch: number, stopped: number, exit: number | null}>();
+  ).bind(snapshot).first<{run_id: string, start_epoch: number, stop_epoch: number, stopped: number, exit: number | null, cancellation_epoch: number | null}>();
   const calls = current ? current.calls.map(call =>
-    `<li>${escapeHtml(call.role)} · ${escapeHtml(call.status)} · ${call.neurons ?? "unmeasured"}</li>`).join("") : "";
+    `<li>${escapeHtml(call.role)} · ${escapeHtml(call.status)} · ${call.neurons === null ? "unmeasured" : call.neurons.toFixed(2) + " Neurons"}</li>`).join("") : "";
   const metered = current ? current.calls.flatMap(call => call.neurons === null ? [] : [call.neurons]) : [];
   const step = summary.state ?? (summary.dispatch_status === "consumed" ? "Review receipt accepted" :
     current?.step ?? "Waiting for coordinator");
   const audit = probe ? `<section><h2>Stop audit</h2><p>Run ${escapeHtml(probe.run_id)}</p><p>${
-    probe.exit !== null ? `Cancellation confirmed · container absent · exit ${probe.exit}` :
+    probe.exit !== null ? `Cancellation confirmed · container absent · exit ${probe.exit} · Stop epoch ${probe.cancellation_epoch}` :
       probe.stopped ? `Stop epoch ${probe.stop_epoch} · waiting for cancellation receipt` :
         `Sandbox active · start epoch ${probe.start_epoch}`}</p>${
     probe.exit === null && !probe.stopped ? '<button id="stop-run">Stop</button><p id="operator-status"></p>' : ""}</section>` : "";
