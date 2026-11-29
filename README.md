@@ -137,6 +137,7 @@ flowchart TD
 - [Live Worker](https://pr-review-agent.liyancen-pr-review.workers.dev/).
 - [Public version view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/fd08c40b4bc669345868db2a6a100ac4f4eef7e643b265141c7d911f7b271384) for the first hosted PR intake.
 - [Protected budget evidence and executed downloads](tests/evaluation/results/p12-budget/README.md).
+- [Protected empty-input and persistence discrimination](tests/evaluation/results/p12-discrimination/README.md).
 - Protected container evidence for the fixture is available in [controller run 46199073522](https://github.com/liyancen0305/pr-review-control/actions/runs/46199073522).
 - Local P01 runner uses Landlock filesystem rules and seccomp network denial.
   It is not a substitute for formal protected-runner evidence.

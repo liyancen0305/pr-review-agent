@@ -404,5 +404,13 @@ rubric review is advisory. Its aggregate results are in
   Keyword and fused Recall@2 were both 2/2 on development and 1/2 on
   holdout. The tested threshold showed no retrieval uplift on this sample.
 - [Control PR #5](https://github.com/liyancen0305/pr-review-control/pull/5)
-  gates protected T08 and T43 execution. The main demo recording and
-  the remaining live author-delivery and writer checks are pending.
+  merged. The controller verified all three T08 variants and T43.
+  Its [receipt-matched downloads](../tests/evaluation/results/p12-discrimination/README.md)
+  use the exact executed test bytes.
+- Three successive hosted deliveries for the same PR produced signed
+  receipts in intake order. An expired-run control preserved the former
+  attempt and rejected its callback. Scheduled redrive and a bounded
+  dispatch reservation are deployed.
+- [Control PR #6](https://github.com/liyancen0305/pr-review-control/pull/6)
+  gates protected T15 and T16. The main demo recording and remaining
+  live author-delivery and writer checks are pending.

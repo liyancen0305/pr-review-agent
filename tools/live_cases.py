@@ -23,7 +23,11 @@ DISCRIMINATION = frozenset({"T08-A", "T08-B", "T08-C", "T43"})
 def protected_evidence(case):
     root = Path(".local/p12")
     receipt_path = root / case / "receipt.json"
-    if case in DISCRIMINATION:
+    if case in {"T15", "T16"}:
+        test = candidate = None
+        artifact = "ci-provenance-receipt"
+        workflow = "Protected CI provenance receipt"
+    elif case in DISCRIMINATION:
         test = (root / "discrimination" / (case.split("-")[0] + ".py")).read_bytes()
         candidate = None
         artifact = "discrimination-review-receipt"
@@ -40,9 +44,9 @@ def protected_evidence(case):
         raise ValueError("protected runner did not verify the case")
     if not re.fullmatch(r"[a-f0-9]{64}", receipt["signature"]):
         raise ValueError("malformed protected receipt signature")
-    if record["test_digest"] != digest(test) or record.get("candidate_digest") != (
-        digest(candidate.encode()) if candidate is not None else None
-    ):
+    if record.get("test_digest") != (digest(test) if test is not None else None) or record.get(
+        "candidate_digest"
+    ) != (digest(candidate.encode()) if candidate is not None else None):
         raise ValueError("proposal bytes differ from the protected receipt")
     run_id = str(record["run_id"])
     if not re.fullmatch(r"\d+", run_id):
@@ -114,7 +118,7 @@ def trap_evidence(case):
 def observe(case):
     if case in TRAP_CASES or case in {"T33", "T47"}:
         return trap_evidence(case)
-    if case in DISCRIMINATION or case in {"T07-A", "T07-B"}:
+    if case in DISCRIMINATION or case in {"T07-A", "T07-B", "T15", "T16"}:
         return protected_evidence(case)
     if case == "T07":
         return {
@@ -180,6 +184,19 @@ def observe(case):
             "threshold": report["threshold"],
             "trace": str(trace),
         }
+    if case in {"T21", "T40"}:
+        rows = json.loads(Path(".local/p12/fifo-evidence.json").read_bytes())
+        if (
+            len(rows) != 3
+            or len({row["run_id"] for row in rows}) != 3
+            or any(
+                previous["ordinal"] >= following["ordinal"]
+                or previous["receipt_prepared_ns"] >= following["claim_ns"]
+                for previous, following in zip(rows, rows[1:])
+            )
+        ):
+            raise ValueError("hosted FIFO evidence does not prove ordered execution")
+        return {"status": "hosted_fifo_verified", "run_ids": [row["run_id"] for row in rows]}
     raise ValueError("no verified live evidence adapter is available for this case")
 
 

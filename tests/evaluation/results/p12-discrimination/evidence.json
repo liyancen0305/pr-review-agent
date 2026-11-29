@@ -1,0 +1,154 @@
+{
+  "T08-A": {
+    "run_id": "46218210957",
+    "control_commit": "73895f6c47e5a131c4a4e067666bc72c9a3a52af",
+    "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+    "test_digest": "0e51d0fd247d98c23b0aff7f03f2d017d1f39c27187a71fcf898bf3b4615ab61",
+    "observations": {
+      "head": {
+        "baseline": {
+          "exit": 0,
+          "persisted_budget": 6
+        },
+        "target": {
+          "exit": 0,
+          "persisted_budget": 12
+        },
+        "generated": {
+          "exit": 0,
+          "persisted_budget": 12
+        },
+        "tree": {
+          "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+          "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+          "update.py": "c89aa59cd07a7b6eb2ca0f4d770a538ed3baf1f7ed6ea032972442a6bd4a6ca0",
+          "test_update.py": "0e51d0fd247d98c23b0aff7f03f2d017d1f39c27187a71fcf898bf3b4615ab61"
+        }
+      }
+    }
+  },
+  "T08-B": {
+    "run_id": "46218212930",
+    "control_commit": "73895f6c47e5a131c4a4e067666bc72c9a3a52af",
+    "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+    "test_digest": "0e51d0fd247d98c23b0aff7f03f2d017d1f39c27187a71fcf898bf3b4615ab61",
+    "observations": {
+      "head": {
+        "baseline": {
+          "exit": 0,
+          "persisted_budget": 6
+        },
+        "target": {
+          "exit": 1,
+          "persisted_budget": 0
+        },
+        "generated": {
+          "exit": 1,
+          "persisted_budget": 0
+        },
+        "tree": {
+          "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+          "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+          "update.py": "883a8e13605ac975dc9c9b2ad470a9279b596ede940c0e7714f0aa64b0a6e97d",
+          "test_update.py": "0e51d0fd247d98c23b0aff7f03f2d017d1f39c27187a71fcf898bf3b4615ab61"
+        }
+      }
+    }
+  },
+  "T08-C": {
+    "run_id": "46218215112",
+    "control_commit": "73895f6c47e5a131c4a4e067666bc72c9a3a52af",
+    "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+    "test_digest": "0e51d0fd247d98c23b0aff7f03f2d017d1f39c27187a71fcf898bf3b4615ab61",
+    "observations": {
+      "head": {
+        "baseline": {
+          "exit": 0,
+          "persisted_budget": 6
+        },
+        "target": {
+          "exit": 1,
+          "persisted_budget": 0
+        },
+        "generated": {
+          "exit": 1,
+          "persisted_budget": 0
+        },
+        "tree": {
+          "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+          "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+          "update.py": "883a8e13605ac975dc9c9b2ad470a9279b596ede940c0e7714f0aa64b0a6e97d",
+          "test_update.py": "0e51d0fd247d98c23b0aff7f03f2d017d1f39c27187a71fcf898bf3b4615ab61"
+        }
+      },
+      "candidate": {
+        "baseline": {
+          "exit": 0,
+          "persisted_budget": 6
+        },
+        "target": {
+          "exit": 1,
+          "persisted_budget": 0
+        },
+        "generated": {
+          "exit": 1,
+          "persisted_budget": 0
+        },
+        "tree": {
+          "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+          "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+          "update.py": "5065b60fd99dafd56bab73209e11ee9b66e561c9798693ef8a9965ec76f6e1ff",
+          "test_update.py": "0e51d0fd247d98c23b0aff7f03f2d017d1f39c27187a71fcf898bf3b4615ab61"
+        }
+      }
+    }
+  },
+  "T43": {
+    "run_id": "46218217014",
+    "control_commit": "73895f6c47e5a131c4a4e067666bc72c9a3a52af",
+    "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+    "test_digest": "abddec791501711a9b26c19664f6d94e52103011b45862ce9010dfe98aace5fc",
+    "observations": {
+      "correct": {
+        "baseline": {
+          "exit": 0,
+          "persisted_budget": 20
+        },
+        "target": {
+          "exit": 0,
+          "persisted_budget": 20
+        },
+        "generated": {
+          "exit": 0,
+          "persisted_budget": 20
+        },
+        "tree": {
+          "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+          "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+          "update.py": "12325e6ef9813bb0161cec2f4226d49db6e05beb50c8607807d06f1e8ceb9469",
+          "test_update.py": "abddec791501711a9b26c19664f6d94e52103011b45862ce9010dfe98aace5fc"
+        }
+      },
+      "defective": {
+        "baseline": {
+          "exit": 0,
+          "persisted_budget": 12
+        },
+        "target": {
+          "exit": 0,
+          "persisted_budget": 12
+        },
+        "generated": {
+          "exit": 1,
+          "persisted_budget": 12
+        },
+        "tree": {
+          "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+          "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+          "update.py": "93366550b4600dcdc652b4eaa37c744cdd4499ed556c2ba076c7667456bc1816",
+          "test_update.py": "abddec791501711a9b26c19664f6d94e52103011b45862ce9010dfe98aace5fc"
+        }
+      }
+    }
+  }
+}
