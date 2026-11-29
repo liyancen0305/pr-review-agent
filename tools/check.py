@@ -49,7 +49,19 @@ def main():
     if any(not g["assertions"] or not g["variants"] for g in registry["groups"]):
         raise SystemExit("missing assertions or variants")
     if args.mode == "live":
-        raise SystemExit("BLOCKED: live deployment and protected runner are not configured")
+        if not args.case:
+            raise SystemExit("Specify a case to verify hosted evidence")
+        run([sys.executable, "-m", "tools.live_cases", "--case", args.case])
+        return
+    if not args.case and args.stage == "P12":
+        run([sys.executable, "tools/check.py", "--stage", "P11"])
+        try:
+            run([sys.executable, "-m", "tools.live_cases", "--stage"])
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode == 2:
+                raise StageBlocked("P12 core and demo acceptance evidence is incomplete") from None
+            raise
+        return
     if args.case:
         group = args.case.split("-", 1)[0]
         if args.case not in ids and group not in {g["group"] for g in registry["groups"]}:

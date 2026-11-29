@@ -5,10 +5,11 @@ signed GitHub pull-request event. The author receives evidence, runnable tests,
 and proposed source fixes; automated branch writes are restricted to independently
 verified formatting. Semantic patches and tests remain author-applied.
 
-**Current status: P06 local deployment and Stop controls.** The fixture GitHub
-App write and reconciliation are verified. The local Worker exposes signed
-intake, a read-only run view, and authenticated operator controls. Live
-Cloudflare deployment and live Stop acceptance are scheduled for P12.
+**Current status: P12 live acceptance.** The deployed Worker accepts signed
+GitHub intake and dispatches the hosted coordinator through Cloudflare Queues.
+The coordinator returns signed evidence to D1. The P11 gate verified 20
+hosted Trap Pack execution seals. The protected runner and author-delivery
+checks remain part of live acceptance.
 
 ## Try the local pilot
 
@@ -29,8 +30,8 @@ SHA of the temporary formatting commit. A successful record contains four real t
 receipts: existing create tests pass, the new update test fails on the original
 code, the identical test passes on the candidate, and affected regressions pass.
 The controller independently reads the persisted record after each execution.
-These are development-fixture outcomes, not model-quality scores. Cold public
-clone setup timing is pending release acceptance.
+These are development-fixture outcomes. An anonymous cold clone through its
+first local demo took 23 seconds on the measured Linux host.
 
 ```sh
 make preflight MODE=dev SCENARIO=malformed
@@ -133,11 +134,15 @@ flowchart TD
 ## Evidence and delivery status
 
 - Fixture PR and verified App format commit [956be07](https://github.com/liyancen0305/pr-review-agent/commit/956be071c06741a6da760f0b828606bf54c19406).
-- Public Worker URL, deployed revision and video are pending.
+- [Live Worker](https://pr-review-agent.liyancen-pr-review.workers.dev/).
+- [Public version view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/fd08c40b4bc669345868db2a6a100ac4f4eef7e643b265141c7d911f7b271384) for the first hosted PR intake.
+- [Protected budget evidence and executed downloads](tests/evaluation/results/p12-budget/README.md).
 - Protected container evidence for the fixture is available in [controller run 46199073522](https://github.com/liyancen0305/pr-review-control/actions/runs/46199073522).
 - Local P01 runner uses Landlock filesystem rules and seccomp network denial.
   It is not a substitute for formal protected-runner evidence.
-- Official Trap Pack inputs, held-out data and official answers: not supplied.
+- [Trap Pack execution ledger](tests/trap-pack/RESULTS.md) and
+  [offline measurements](tests/evaluation/results/a79d26228d66/offline-metrics.md).
+  The grader archive is used only by the offline evaluator.
 - [Stage handoff](docs/handoff.md), [agent scope](AGENT.md), [safety](SAFETY.md),
   [configuration](.agentware.toml), [license](LICENSE), [traces](traces/),
   [Trap Pack status](tests/trap-pack/RESULTS.md).

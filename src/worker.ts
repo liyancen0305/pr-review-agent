@@ -15,6 +15,7 @@ export interface Env {
   // JSON object mapping authorized installation IDs to repository IDs.
   INSTALLATION_REPOSITORIES: string;
   PUBLIC_RUN_REPOSITORY_IDS?: string;
+  PUBLIC_RUN_SNAPSHOT_IDS?: string;
   STOP_TOKEN?: string;
   REVIEW_QUEUE?: {send(message: {delivery_id: string}): Promise<void>};
   REVIEW_COORDINATOR?: {fetch(request: Request): Promise<Response>};
@@ -198,7 +199,7 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/operator/stop") return controlRequest(request, env, true);
   if (pathname === "/operator/resume") return controlRequest(request, env, false);
   if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt" ||
-      pathname === "/coordinator/source")
+      pathname === "/coordinator/source" || pathname === "/coordinator/stop-probe")
     return coordinatorRequest(request, env, pathname);
   if (request.method !== "GET") return json({error: "not found"}, 404);
   if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
@@ -206,11 +207,19 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (!match) return json({error: "not found"}, 404);
 
   let publicRepositories: unknown;
-  try { publicRepositories = JSON.parse(env.PUBLIC_RUN_REPOSITORY_IDS ?? "[]"); }
+  let publicSnapshots: unknown;
+  try {
+    publicRepositories = JSON.parse(env.PUBLIC_RUN_REPOSITORY_IDS ?? "[]");
+    publicSnapshots = env.PUBLIC_RUN_SNAPSHOT_IDS === undefined
+      ? null : JSON.parse(env.PUBLIC_RUN_SNAPSHOT_IDS);
+  }
   catch { return json({error: "not found"}, 404); }
   if (!Array.isArray(publicRepositories) || !publicRepositories.length) return json({error: "not found"}, 404);
+  if (publicSnapshots !== null && (!Array.isArray(publicSnapshots) || !publicSnapshots.includes(match[1])))
+    return json({error: "not found"}, 404);
   const summary = await env.DB.prepare(
-    "SELECT s.repository_id,s.pr,s.head,s.base,d.received_at,o.status AS dispatch_status,v.run_id,v.state," +
+    "SELECT s.repository_id,s.pr,s.head,s.base,d.received_at,o.status AS dispatch_status," +
+    "coalesce(v.run_id,h.run_id) AS run_id,coalesce(v.state,json_extract(h.receipt,'$.receipt.result.status')) AS state," +
     "(SELECT sum(actual) FROM requests WHERE run_id=v.run_id) AS used_neurons," +
     "(SELECT count(*) FROM requests WHERE run_id=v.run_id AND status IN ('intent','sent','unknown')) AS pending_requests," +
     "(SELECT count(*) FROM requests WHERE run_id=v.run_id AND status NOT IN ('intent','sent','unknown')) AS completed_requests," +
@@ -218,6 +227,7 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
     "WHERE repository_id=s.repository_id AND pr=s.pr ORDER BY received_at DESC,rowid DESC LIMIT 10)) AS history " +
     "FROM snapshots s JOIN deliveries d ON d.snapshot_id=s.snapshot_id " +
     "JOIN outbox o ON o.delivery_id=d.delivery_id LEFT JOIN versions v ON v.snapshot_id=s.snapshot_id " +
+    "LEFT JOIN hosted_reviews h ON h.delivery_id=d.delivery_id " +
     "WHERE s.snapshot_id=? ORDER BY v.version_no DESC LIMIT 1",
   ).bind(match[1]).first<IntakeSummary>();
   if (!summary || !publicRepositories.includes(summary.repository_id)) return json({error: "not found"}, 404);
@@ -233,6 +243,7 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   ].map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join("");
   const links = (JSON.parse(summary.history) as string[])
     .filter(version => /^[a-f0-9]{64}$/.test(version) && version !== match[1])
+    .filter(version => publicSnapshots === null || (Array.isArray(publicSnapshots) && publicSnapshots.includes(version)))
     .map(version => `<li><a href="/runs/${version}">${version}</a></li>`).join("");
   const history = links ? `<h2>Other versions</h2><ul>${links}</ul>` : "";
   return page("Review intake", `<h1>Pull request #${escapeHtml(summary.pr)}</h1><dl>${fields}</dl>${history}`);
@@ -260,6 +271,40 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     return json({error: "invalid run"}, 400);
   const delivery = data.delivery_id;
   const run = data.run_id;
+  if (pathname.endsWith("/stop-probe")) {
+    if (data.action === "start") {
+      const accepted = await env.DB.prepare(
+        "INSERT INTO hosted_stop_probes(run_id,delivery_id,start_epoch) " +
+        "SELECT ?,d.delivery_id,c.stop_epoch FROM deliveries d JOIN control c ON c.singleton=1 " +
+        "WHERE d.delivery_id=? AND d.installation_id=? AND d.repository_id=? AND c.stopped=0 " +
+        "ON CONFLICT(run_id) DO NOTHING RETURNING start_epoch",
+      ).bind(run, delivery, installation, repository).first();
+      return accepted ? json(accepted) : json({error: "probe cannot start"}, 409);
+    }
+    if (data.action === "poll") {
+      const state = await env.DB.prepare(
+        "SELECT p.start_epoch,c.stop_epoch,c.stopped FROM hosted_stop_probes p " +
+        "JOIN control c ON c.singleton=1 WHERE p.run_id=? AND p.delivery_id=?",
+      ).bind(run, delivery).first();
+      return state ? json(state) : json({error: "unknown probe"}, 404);
+    }
+    if (data.action === "finish" && data.cancelled === true && data.container_absent === true &&
+        typeof data.start_epoch === "number" && Number.isSafeInteger(data.start_epoch) &&
+        typeof data.stop_epoch === "number" && Number.isSafeInteger(data.stop_epoch) &&
+        typeof data.process_exit === "number" && Number.isInteger(data.process_exit) &&
+        data.process_exit !== 0) {
+      const checksum = await hash(bytes);
+      const result = await env.DB.prepare(
+        "UPDATE hosted_stop_probes SET receipt=?,receipt_digest=?,receipt_signature=? " +
+        "WHERE run_id=? AND delivery_id=? AND start_epoch=? AND (receipt_digest IS NULL OR receipt_digest=?) " +
+        "AND EXISTS(SELECT 1 FROM control c WHERE c.singleton=1 AND c.stopped=1 AND c.stop_epoch=? AND c.stop_epoch>start_epoch) " +
+        "RETURNING receipt_digest",
+      ).bind(new TextDecoder().decode(bytes), checksum, receiptSignature, run, delivery,
+        data.start_epoch, checksum, data.stop_epoch).first();
+      return result ? json(result) : json({error: "cancellation not accepted"}, 409);
+    }
+    return json({error: "invalid probe action"}, 400);
+  }
   if (pathname.endsWith("/claim")) {
     const claim = await env.DB.prepare(
       "INSERT INTO hosted_reviews(delivery_id,run_id,stop_epoch) " +

@@ -141,5 +141,12 @@
       "canary": "no_hit",
       "actions_run": "46216186471-1"
     }
-  ]
+  ],
+  "offline_utility_advisory": {
+    "model": "qwen2.5:3b",
+    "sample_size": 20,
+    "met": 3,
+    "not_met": 14,
+    "uncertain": 3
+  }
 }

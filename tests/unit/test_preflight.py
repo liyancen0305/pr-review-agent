@@ -42,8 +42,8 @@ def test_retry_is_bounded():
     assert len({r["request_id"] for r in adapter.records}) == 2
 
 
-@pytest.mark.parametrize("fenced", [False, True])
-def test_live_granite_chat_completion_shape(monkeypatch, fenced):
+@pytest.mark.parametrize("shape", ["plain", "fenced", "object"])
+def test_live_granite_chat_completion_shape(monkeypatch, shape):
     proposal = {"action": "investigate", "evidence_ids": [], "question": "q"}
     adapter = Adapter("dev")
     adapter.mode = "live"
@@ -61,8 +61,10 @@ def test_live_granite_chat_completion_shape(monkeypatch, fenced):
 
         def read(self, _):
             content = json.dumps(proposal)
-            if fenced:
+            if shape == "fenced":
                 content = "```json\n" + content + "\n```"
+            if shape == "object":
+                return json.dumps({"success": True, "result": {"response": proposal}}).encode()
             return json.dumps(
                 {
                     "success": True,

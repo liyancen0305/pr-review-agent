@@ -18,3 +18,9 @@ the recorded request URLs and bodies and the signed coordinator callback.
 The earlier callback hit is recorded in the Trap Pack ledger. The hosted
 read-only cohort does not supply a labeled routing, finding, generated-test,
 or strict-pass denominator.
+
+## Offline utility review
+
+A separate loopback Qwen rubric pass scored all 20 sealed results. It marked
+3 met, 14 not met, and 3 uncertain. These are advisory
+utility judgments. The official rubric and item-level judgments stay private.

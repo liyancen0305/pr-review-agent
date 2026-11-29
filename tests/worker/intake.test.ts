@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -117,6 +117,11 @@ test("read-only run view requires an explicit repository allowlist", async () =>
     assert.match(html, /Pull request #1/);
     assert.match(html, /pending/);
     assert.doesNotMatch(html, /fixture prompt text/);
+    const privateSnapshot = await (await send(env, event, "another-intake")).json() as {snapshot_id: string};
+    const scoped = {...publicEnv, PUBLIC_RUN_SNAPSHOT_IDS: JSON.stringify([snapshot_id])};
+    assert.equal((await fetchWorker(new Request("https://local/runs/" + privateSnapshot.snapshot_id), scoped)).status, 404);
+    const scopedHtml = await (await fetchWorker(new Request(run), scoped)).text();
+    assert.doesNotMatch(scopedHtml, /Other versions/);
     assert.equal((await fetchWorker(new Request(run, {method: "POST"}), publicEnv)).status, 404);
     assert.equal((await fetchWorker(new Request("https://local/"), env)).status, 200);
   } finally { rmSync(dir, {recursive: true, force: true}); }
@@ -319,6 +324,15 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal(latin.status, 202);
     assert.equal((await latin.json() as {content_digest: string}).content_digest,
       await hash(Uint8Array.of(0xc9)));
+    assert.equal((await call("stop-probe", {...binding, action: "start"})).status, 200);
+    const stopPacket = {...binding, action: "finish", start_epoch: 0, stop_epoch: 1,
+      cancelled: true, container_absent: true, process_exit: 137};
+    assert.equal((await call("stop-probe", stopPacket)).status, 409);
+    DB.execute([DB.prepare("UPDATE control SET stopped=1,stop_epoch=1 WHERE singleton=1")]);
+    const poll = await call("stop-probe", {...binding, action: "poll"});
+    assert.deepEqual(await poll.json(), {start_epoch: 0, stop_epoch: 1, stopped: 1});
+    assert.equal((await call("stop-probe", {...stopPacket, stop_epoch: 2})).status, 409);
+    assert.equal((await call("stop-probe", stopPacket)).status, 200);
     assert.equal((await fetchWorker(new Request("https://local/runs/" + snapshot_id), env)).status, 404);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

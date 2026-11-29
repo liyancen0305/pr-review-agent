@@ -197,7 +197,7 @@ class Adapter:
                             fenced = re.fullmatch(r"\s*```json\s*\n([\s\S]+)\n```\s*", content)
                             if fenced:
                                 content = fenced[1]
-                        response = json.loads(content)
+                        response = content if isinstance(content, dict) else json.loads(content)
                 result = validate(role, response, len(payload.get("text", [None])))
                 if validator is not None:
                     validator(result)

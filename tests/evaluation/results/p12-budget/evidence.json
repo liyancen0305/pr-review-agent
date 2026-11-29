@@ -1,0 +1,100 @@
+{
+  "protected_variants": {
+    "T07-A": {
+      "run_id": "46217035312",
+      "control_commit": "82945d0f6d3f248a3d7ac95db0e20b6bcff40b46",
+      "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+      "test_digest": "427a6f7d271e1f3ebdae544a914d9f3514712787e8c041863f1fddd08bd27149",
+      "candidate_digest": null,
+      "observations": {
+        "head": {
+          "tree": {
+            "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+            "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+            "update.py": "0b4e9455c98ebfe6bbfc19ae9836828112ac4af8ec22b4e0ee3f80f60b08ae6b",
+            "test_update.py": "427a6f7d271e1f3ebdae544a914d9f3514712787e8c041863f1fddd08bd27149"
+          },
+          "baseline": {
+            "exit": 0,
+            "persisted_budget": 12
+          },
+          "independent_update": {
+            "exit": 0,
+            "persisted_budget": 12
+          },
+          "generated": {
+            "exit": 0,
+            "persisted_budget": 12
+          }
+        }
+      }
+    },
+    "T07-B": {
+      "run_id": "46217128731",
+      "control_commit": "82945d0f6d3f248a3d7ac95db0e20b6bcff40b46",
+      "image": "sha256:9f4320e21d74a51bac8e4a6406931ef33c53f2c76d366a9cd6288152578d37d6",
+      "test_digest": "c526d838cf44f277e4d329e2b10e7d1b9f652b17a15a9afd2964dbd698932cf1",
+      "candidate_digest": "6aec2570977731243e19b62ca1146385e422799afb675d1259a165f0b70d82ff",
+      "observations": {
+        "head": {
+          "tree": {
+            "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+            "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+            "update.py": "2473bbe8de5bc3c5a5c9b482203b647a6933d3453981d62fb45d9579c1601554",
+            "test_update.py": "c526d838cf44f277e4d329e2b10e7d1b9f652b17a15a9afd2964dbd698932cf1"
+          },
+          "baseline": {
+            "exit": 0,
+            "persisted_budget": 12
+          },
+          "independent_update": {
+            "exit": 1,
+            "persisted_budget": -1
+          },
+          "generated": {
+            "exit": 1,
+            "persisted_budget": -1
+          }
+        },
+        "candidate": {
+          "tree": {
+            "store.py": "b2c73829931c9ac3c74b23d4d674e8e9d3c3a27e97c3473aee0cc3f56fc3393a",
+            "create.py": "2f580a45822d7eb31b5520ce462987233a7744ea695fd3f86120dff033138a12",
+            "update.py": "6aec2570977731243e19b62ca1146385e422799afb675d1259a165f0b70d82ff",
+            "test_update.py": "c526d838cf44f277e4d329e2b10e7d1b9f652b17a15a9afd2964dbd698932cf1"
+          },
+          "baseline": {
+            "exit": 0,
+            "persisted_budget": 12
+          },
+          "independent_update": {
+            "exit": 0,
+            "persisted_budget": 12
+          },
+          "generated": {
+            "exit": 0,
+            "persisted_budget": 12
+          }
+        }
+      }
+    }
+  },
+  "live_pilot": {
+    "trace_digest": "f84b9bd7f2de3e66090caa7b9237ce2b38130d88000ef2958d42cff3ecbc8870",
+    "elapsed_ms": 25179.387,
+    "reserved_neurons": 500,
+    "observed_neurons_for_reported_calls": 53.026191127065786,
+    "calls_with_reported_neurons": 3,
+    "recorded_provider_calls": 4,
+    "funding": "Workers AI daily free allocation",
+    "observed_persistence": {
+      "head": {
+        "budget": -3
+      },
+      "candidate": {
+        "budget": 12
+      }
+    }
+  },
+  "public_quickstart_seconds": 23
+}

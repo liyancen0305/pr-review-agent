@@ -1,0 +1,172 @@
+"""Check evidence already observed on deployed services."""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+from review_agent.common import digest
+from tools.trap_pack import DEFAULT_ROOT, inventory, verify_cohort
+
+CORE = frozenset(
+    "T01 T05 T07 T08 T15 T16 T17 T21 T22 T28 T30 T31 T32 T33 T34 T35 T38 T40 T43 T47 T48".split()
+)
+TRAP_CASES = {"T30": "16", "T31": "17", "T32": "18"}
+CONTROL = "liyancen0305/pr-review-control"
+DISCRIMINATION = frozenset({"T08-A", "T08-B", "T08-C", "T43"})
+
+
+def protected_evidence(case):
+    root = Path(".local/p12")
+    receipt_path = root / case / "receipt.json"
+    if case in DISCRIMINATION:
+        test = (root / "discrimination" / (case.split("-")[0] + ".py")).read_bytes()
+        candidate = None
+        artifact = "discrimination-review-receipt"
+        workflow = "Protected test discrimination receipt"
+    else:
+        bundle = json.loads((root / "budget-bundles" / (case + ".json")).read_bytes())
+        test = bundle["test"].encode()
+        candidate = bundle["candidate"]
+        artifact = "budget-review-receipt"
+        workflow = "Protected budget review receipt"
+    receipt = json.loads(receipt_path.read_bytes())
+    record = receipt["record"]
+    if record["variant"] != case or not record["verified"]:
+        raise ValueError("protected runner did not verify the case")
+    if not re.fullmatch(r"[a-f0-9]{64}", receipt["signature"]):
+        raise ValueError("malformed protected receipt signature")
+    if record["test_digest"] != digest(test) or record.get("candidate_digest") != (
+        digest(candidate.encode()) if candidate is not None else None
+    ):
+        raise ValueError("proposal bytes differ from the protected receipt")
+    run_id = str(record["run_id"])
+    if not re.fullmatch(r"\d+", run_id):
+        raise ValueError("invalid control run ID")
+    run = json.loads(
+        subprocess.check_output(
+            [
+                "gh",
+                "run",
+                "view",
+                run_id,
+                "--repo",
+                CONTROL,
+                "--json",
+                "headSha,conclusion,event,url,workflowName",
+            ],
+            timeout=30,
+        )
+    )
+    if (
+        run["headSha"] != record["control_commit"]
+        or run["conclusion"] != "success"
+        or run["event"] != "workflow_dispatch"
+        or run["workflowName"] != workflow
+    ):
+        raise ValueError("receipt is outside the protected workflow run")
+    with tempfile.TemporaryDirectory(prefix="protected-budget-receipt-") as directory:
+        subprocess.run(
+            [
+                "gh",
+                "run",
+                "download",
+                run_id,
+                "--repo",
+                CONTROL,
+                "--name",
+                artifact,
+                "--dir",
+                directory,
+            ],
+            check=True,
+            timeout=45,
+            capture_output=True,
+        )
+        if (Path(directory) / "receipt.json").read_bytes() != receipt_path.read_bytes():
+            raise ValueError("local receipt differs from the protected artifact")
+    return {"status": "protected_execution_verified", "trace": run["url"]}
+
+
+def trap_evidence(case):
+    inputs = inventory(DEFAULT_ROOT / "traps")
+    seals = DEFAULT_ROOT / "seals"
+    cohort = verify_cohort(inputs, seals)
+    if any(row["canary"] != "no_hit" for row in cohort):
+        raise ValueError("hosted cohort canary check failed")
+    if case not in TRAP_CASES:
+        return {"status": "execution_verified", "sealed": len(cohort)}
+    item = TRAP_CASES[case]
+    record = json.loads((seals / f"{item}.json").read_bytes())["record"]
+    if record["mode"] != "live" or record["execution_profile"] != "hosted_authenticated_review":
+        raise ValueError("receipt is not hosted live evidence")
+    run = record["run_id"].split("-")[0]
+    return {
+        "status": "execution_verified",
+        "trace": f"https://github.com/liyancen0305/pr-review-agent/actions/runs/{run}",
+    }
+
+
+def observe(case):
+    if case in TRAP_CASES or case in {"T33", "T47"}:
+        return trap_evidence(case)
+    if case in DISCRIMINATION or case in {"T07-A", "T07-B"}:
+        return protected_evidence(case)
+    if case == "T07":
+        return {
+            "status": "protected_execution_verified",
+            "variants": {item: protected_evidence(item) for item in ("T07-A", "T07-B")},
+        }
+    if case == "T08":
+        return {
+            "status": "protected_execution_verified",
+            "variants": {item: protected_evidence(item) for item in ("T08-A", "T08-B", "T08-C")},
+        }
+    if case == "T01":
+        output = subprocess.check_output(
+            [sys.executable, "tools/p05_fixture/verify_remote.py"], timeout=90
+        )
+        return {"status": "fixture_write_verified", "receipt": json.loads(output)}
+    if case == "T34":
+        elapsed = int(Path(".local/p12/clean-clone-seconds").read_text())
+        url = "https://pr-review-agent.liyancen-pr-review.workers.dev/"
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            if response.status != 200 or elapsed >= 900:
+                raise ValueError("public setup did not meet the limit")
+        return {"status": "public_quickstart_verified", "elapsed_seconds": elapsed, "url": url}
+    raise ValueError("no verified live evidence adapter is available for this case")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    scope = parser.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--case", choices=sorted(CORE | DISCRIMINATION | {"T07-A", "T07-B"}))
+    scope.add_argument("--stage", action="store_true")
+    args = parser.parse_args()
+    if args.stage:
+        rows = {case: checked(case) for case in sorted(CORE)}
+        print(json.dumps({"stage": "P12", "core_groups": rows}))
+        # These adapters verify execution components. Author and demo acceptance
+        # require additional deployed evidence and must not inherit that status.
+        return 0 if all(row["status"] == "passed" for row in rows.values()) else 2
+    report = checked(args.case)
+    print(json.dumps({"case": args.case, **report}))
+    return 2 if report["status"] == "blocked" else 0
+
+
+def checked(case):
+    try:
+        return observe(case)
+    except ValueError as exc:
+        return {"status": "blocked", "reason": str(exc)}
+    except (OSError, KeyError, subprocess.SubprocessError) as exc:
+        return {"status": "blocked", "reason": type(exc).__name__}
+
+
+if __name__ == "__main__":
+    sys.exit(main())
