@@ -99,8 +99,8 @@ token to `/operator/stop` or `/operator/resume`. A Stop epoch revokes queued
 work and records cancellation intents for in-flight sandbox requests.
 T28 observes cancellation of a real local subprocess. T48 uses a controlled
 writer response to verify that sent work remains reconcilable and a revoked
-permit cannot be reused. The hosted coordinator, remote cancellation and
-live Stop receipts remain P12 acceptance work.
+permit cannot be reused. The hosted coordinator supports authenticated Stop, and the run view shows
+the signed cancellation audit for the remote sandbox.
 
 ## Intended workflow and trust boundaries
 
