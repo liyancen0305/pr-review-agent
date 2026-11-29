@@ -115,7 +115,7 @@ def freeze(repo, base, head, title, body, *, repository_id=1, pr=1, linked=()):
             sources[path] = {"blob": blob, "text": data.decode("utf-8"), "digest": digest(data)}
         except (subprocess.CalledProcessError, UnicodeDecodeError):
             gaps.append("missing_or_binary:" + path)
-    for path in linked - sources.keys():
+    for path in sorted(linked - sources.keys()):
         gaps.append("linked_requirement_unavailable:" + path)
     records = changes[:-1].split(b"\0") if changes else []
     available_paths = {path.encode() for path in sources}

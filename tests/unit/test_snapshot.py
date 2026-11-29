@@ -47,6 +47,15 @@ def test_complete_frozen_snapshot(repository):
     assert "uncommitted" not in record["sources"]["update.py"]["text"]
 
 
+def test_missing_linked_requirements_are_ordered(repository):
+    repo, head = repository
+    record = freeze(repo, head, head, "", "", linked=["z.md", "a.md"])
+    assert record["coverage_gaps"] == [
+        "linked_requirement_unavailable:a.md",
+        "linked_requirement_unavailable:z.md",
+    ]
+
+
 def test_claim_freezes_only_the_bound_intake_snapshot(repository):
     repo, base = repository
     (repo / "create.py").write_text("def create(value):\n    return max(0, value)\n")

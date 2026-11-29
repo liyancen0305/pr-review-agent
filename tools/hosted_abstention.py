@@ -11,8 +11,7 @@ from review_agent.snapshot import freeze, git
 from tools.p05_fixture.writer import request, require
 
 
-def invalid_python(snapshot):
-    corpus = Corpus(snapshot)
+def invalid_python(corpus):
     for path in sorted(corpus.changed_blobs):
         entry = corpus.sources.get(path)
         if entry is None or entry[2] != "code" or entry[0] != corpus.changed_blobs[path]:
@@ -59,7 +58,7 @@ def publish(binding, pr, expected_head, token, repository):
             )
 
     check_current()
-    finding = invalid_python(snapshot)
+    finding = invalid_python(Corpus(snapshot))
     require(finding, "no independently confirmed Python syntax error")
     location = finding["path"]
     require(re.fullmatch(r"[\w./-]+", location), "unsupported review location")

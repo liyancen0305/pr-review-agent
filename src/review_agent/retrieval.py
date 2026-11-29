@@ -4,6 +4,7 @@ import math
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import cached_property
 
 from .common import canonical, digest
 from .evidence import verify_receipt
@@ -73,14 +74,17 @@ class Corpus:
                 "code" if path.endswith(".py") else "requirement",
             )
 
-        self.spans = [
+        self.gaps.extend(
+            "empty_source:" + path for path, (_, lines, _) in self.sources.items() if not lines
+        )
+
+    @cached_property
+    def spans(self):
+        return [
             self.read(path, start, min(start + 79, len(lines)))
             for path, (_, lines, _) in self.sources.items()
             for start in range(1, len(lines) + 1, 80)
         ]
-        self.gaps.extend(
-            "empty_source:" + path for path, (_, lines, _) in self.sources.items() if not lines
-        )
 
     def read(self, path, start, end):
         if not allowed_path(path) or path not in self.sources:

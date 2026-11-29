@@ -1,0 +1,1 @@
+ALTER TABLE hosted_stop_probes ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0;

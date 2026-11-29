@@ -123,8 +123,9 @@ def review(intake, outbound, progress=None):
         "requirement_digest": snapshot["requirement_digest"],
         "coverage_gap_count": len(snapshot["coverage_gaps"]),
     }
+    corpus = Corpus(snapshot)
     if source is None:
-        finding = invalid_python(snapshot)
+        finding = invalid_python(corpus)
         if finding is not None:
             return result | {
                 "status": "syntax_abstention",
@@ -158,7 +159,6 @@ def review(intake, outbound, progress=None):
 
     if source is None:
         result["route"] = "review"
-    corpus = Corpus(snapshot)
     result["coverage_gap_count"] = len(corpus.gaps)
     try:
         adapter = Adapter(

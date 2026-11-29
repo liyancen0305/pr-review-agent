@@ -197,7 +197,7 @@ async function controlRequest(request: Request, env: Env, stopped: boolean,
       "UPDATE control SET stopped=1,stop_epoch=stop_epoch+1 WHERE singleton=1 AND stopped=0 " +
       "AND EXISTS(SELECT 1 FROM hosted_stop_probes p JOIN deliveries d USING(delivery_id) " +
       "WHERE p.run_id=? AND d.snapshot_id=? AND d.repository_id=? AND d.pr=? " +
-      "AND p.start_epoch=control.stop_epoch AND p.receipt IS NULL) RETURNING stop_epoch",
+      "AND p.start_epoch=control.stop_epoch AND p.expires_at>unixepoch() AND p.receipt IS NULL) RETURNING stop_epoch",
     ).bind(probe.run, probe.snapshot, Number(env.ACTIONS_REPOSITORY_ID), Number(env.DEMO_RUN_PR))
       .first<{stop_epoch: number}>();
     return next ? json({stopped: true, stop_epoch: next.stop_epoch}) : json({error: "sandbox no longer active"}, 409);
@@ -269,7 +269,7 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
     "FROM snapshots s JOIN deliveries d ON d.snapshot_id=s.snapshot_id " +
     "JOIN outbox o ON o.delivery_id=d.delivery_id LEFT JOIN versions v ON v.snapshot_id=s.snapshot_id " +
     "LEFT JOIN hosted_reviews h ON h.delivery_id=d.delivery_id " +
-    "WHERE s.snapshot_id=? ORDER BY v.version_no DESC LIMIT 1",
+    "WHERE s.snapshot_id=? ORDER BY d.rowid DESC,v.version_no DESC LIMIT 1",
   ).bind(match[1]).first<IntakeSummary>();
   if (!summary || !publicRepositories.includes(summary.repository_id)) return json({error: "not found"}, 404);
 
@@ -342,11 +342,11 @@ async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
     workflow?: {phase: "protected_verification" | "author_delivery" | "published", actions_run: string},
   };
   const probe = await env.DB.prepare(
-    "SELECT p.run_id,p.start_epoch,c.stop_epoch,c.stopped,json_extract(p.receipt,'$.process_exit') AS exit, " +
+    "SELECT p.run_id,p.start_epoch,c.stop_epoch,c.stopped,p.expires_at>unixepoch() AS live,json_extract(p.receipt,'$.process_exit') AS exit, " +
     "json_extract(p.receipt,'$.stop_epoch') AS cancellation_epoch " +
     "FROM hosted_stop_probes p JOIN deliveries d USING(delivery_id) JOIN control c ON c.singleton=1 " +
     "WHERE d.snapshot_id=? ORDER BY p.rowid DESC LIMIT 1",
-  ).bind(snapshot).first<{run_id: string, start_epoch: number, stop_epoch: number, stopped: number, exit: number | null, cancellation_epoch: number | null}>();
+  ).bind(snapshot).first<{run_id: string, start_epoch: number, stop_epoch: number, stopped: number, live: number, exit: number | null, cancellation_epoch: number | null}>();
   const calls = current ? current.calls.map(call =>
     `<li>${escapeHtml(call.role)} · ${escapeHtml(call.status)} · ${call.neurons === null ? "unmeasured" : call.neurons.toFixed(2) + " Neurons"}</li>`).join("") : "";
   const metered = current ? current.calls.flatMap(call => call.neurons === null ? [] : [call.neurons]) : [];
@@ -361,9 +361,10 @@ async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
   const actions = phase ? `<p><a href="https://github.com/liyancen0305/${actionsRepo}/actions/runs/${phase.actions_run}">Actions run ${phase.actions_run}</a></p>` : "";
   const audit = probe ? `<section><h2>Stop audit</h2><p>Run ${escapeHtml(probe.run_id)}</p><p>${
     probe.exit !== null ? `Cancellation confirmed · container absent · exit ${probe.exit} · Stop epoch ${probe.cancellation_epoch}` :
-      probe.stopped ? `Stop epoch ${probe.stop_epoch} · waiting for cancellation receipt` :
-        `Sandbox active · start epoch ${probe.start_epoch}`}</p>${
-    probe.exit === null && !probe.stopped && probe.start_epoch === probe.stop_epoch ? `<button id="stop-run" data-stop="/runs/${snapshot}/stop/${escapeHtml(probe.run_id)}">Stop</button><p id="operator-status" role="status"></p>` : ""}</section>` : "";
+      !probe.live || (!probe.stopped && probe.start_epoch !== probe.stop_epoch) ? "Sandbox ended without a cancellation receipt" :
+        probe.stopped ? `Stop epoch ${probe.stop_epoch} · waiting for cancellation receipt` :
+          `Sandbox active · start epoch ${probe.start_epoch}`}</p>${
+    probe.exit === null && probe.live && !probe.stopped && probe.start_epoch === probe.stop_epoch ? `<button id="stop-run" data-stop="/runs/${snapshot}/stop/${escapeHtml(probe.run_id)}">Stop</button><p id="operator-status" role="status"></p>` : ""}</section>` : "";
   return page("Live review", `<h1>Live review · PR #${summary.pr}</h1>
     <p>Run ${escapeHtml(summary.run_id ?? "pending")} · head ${escapeHtml(summary.head.slice(0, 12))}</p>
     <h2>${escapeHtml(step)}</h2>${actions}<p>Decision ${escapeHtml(current?.decision ?? "pending")}</p>
@@ -478,8 +479,8 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
   if (pathname.endsWith("/stop-probe")) {
     if (data.action === "start") {
       const accepted = await env.DB.prepare(
-        "INSERT INTO hosted_stop_probes(run_id,delivery_id,start_epoch) " +
-        "SELECT ?,d.delivery_id,c.stop_epoch FROM deliveries d JOIN control c ON c.singleton=1 " +
+        "INSERT INTO hosted_stop_probes(run_id,delivery_id,start_epoch,expires_at) " +
+        "SELECT ?,d.delivery_id,c.stop_epoch,unixepoch()+85 FROM deliveries d JOIN control c ON c.singleton=1 " +
         "WHERE d.delivery_id=? AND d.installation_id=? AND d.repository_id=? AND c.stopped=0 " +
         "ON CONFLICT(run_id) DO NOTHING RETURNING start_epoch",
       ).bind(run, delivery, installation, repository).first();

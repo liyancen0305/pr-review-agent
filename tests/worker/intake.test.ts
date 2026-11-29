@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014", "0015", "0016"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014", "0015", "0016", "0017"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -424,7 +424,9 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal((await call("author-write", {...writer, action: "observe", review_id: 42})).status, 200);
     const publishedPage = await runPage();
     assert.equal(publishedPage.status, 200);
-    assert.doesNotMatch(await publishedPage.text(), /Create and update reject negatives/);
+    const publishedHtml = await publishedPage.text();
+    assert.doesNotMatch(publishedHtml, /Create and update reject negatives/);
+    assert.match(publishedHtml, /<dt>Dispatch<\/dt><dd>cancelled<\/dd>/);
     assert.equal((await call("author-write", {...writer, action: "observe", review_id: 43})).status, 409);
     const poll = await call("stop-probe", {...binding, action: "poll"});
     assert.deepEqual(await poll.json(), {start_epoch: 0, stop_epoch: 1, stopped: 1});
@@ -469,6 +471,12 @@ test("demo monitoring admits only signed, scoped and minimized updates", async (
     assert.equal((await browserStop(stopPath)).status, 401);
     assert.equal((await browserStop(stopPath, "wrong")).status, 401);
     assert.equal((await browserStop(stopPath.replace("123-1", "998-1"), "stop-test")).status, 409);
+    await DB.prepare("UPDATE hosted_stop_probes SET expires_at=0 WHERE run_id='123-1' RETURNING run_id").first();
+    assert.equal((await browserStop(stopPath, "stop-test")).status, 409);
+    const expiredPage = await (await view()).text();
+    assert.match(expiredPage, /Sandbox ended without a cancellation receipt/);
+    assert.doesNotMatch(expiredPage, /id="stop-run"/);
+    await DB.prepare("UPDATE hosted_stop_probes SET expires_at=unixepoch()+85 WHERE run_id='123-1' RETURNING run_id").first();
     assert.equal((await browserStop(stopPath, "stop-test")).status, 200);
     assert.equal((await browserStop(stopPath, "stop-test")).status, 409);
     assert.equal((await call("demo-progress", progress)).status, 409);
