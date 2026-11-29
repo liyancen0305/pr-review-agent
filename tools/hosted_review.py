@@ -72,7 +72,7 @@ def review(intake, outbound):
     source = intake.get("imported_source")
     if source:
         content = source["content"]
-        if digest(content.encode()) != source["content_digest"]:
+        if digest(content.encode(source.get("encoding", "utf-8"))) != source["content_digest"]:
             return result | {"status": "partial", "reason": "source_digest_mismatch"}
         result["imported_source"] = {
             key: value for key, value in source.items() if key != "content"

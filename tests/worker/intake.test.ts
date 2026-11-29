@@ -5,7 +5,7 @@ import {execFileSync} from "node:child_process";
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {consumeReviewQueue, fetchWorker, intake, signature, type Env, type Statement} from "../../src/worker.ts";
+import {consumeReviewQueue, fetchWorker, hash, intake, signature, type Env, type Statement} from "../../src/worker.ts";
 Object.defineProperty(globalThis, "crypto", {value: webcrypto});
 
 class SQLiteStatement implements Statement {
@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -314,6 +314,11 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     const doc = await document.json() as {snapshot_id: string, imported_source: {kind: string, content: string}};
     assert.deepEqual([document.status, doc.snapshot_id, doc.imported_source.kind, doc.imported_source.content],
       [200, snapshot_id, "eml", source.content]);
+    const latin = await call("source", {...source, delivery_id: "latin-review", kind: "txt",
+      encoding: "latin-1", content: "\u00c9"});
+    assert.equal(latin.status, 202);
+    assert.equal((await latin.json() as {content_digest: string}).content_digest,
+      await hash(Uint8Array.of(0xc9)));
     assert.equal((await fetchWorker(new Request("https://local/runs/" + snapshot_id), env)).status, 404);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

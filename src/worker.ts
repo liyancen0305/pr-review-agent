@@ -275,8 +275,8 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     ).bind(delivery).first<Record<string, unknown>>();
     const columns = "kind,source_id,revision,content_digest,content";
     const source = await env.DB.prepare(
-      `SELECT ${columns} FROM hosted_sources WHERE delivery_id=? UNION ALL ` +
-      `SELECT ${columns} FROM hosted_material WHERE delivery_id=?`,
+      `SELECT ${columns},'utf-8' AS encoding FROM hosted_sources WHERE delivery_id=? UNION ALL ` +
+      `SELECT ${columns},encoding FROM hosted_material WHERE delivery_id=?`,
     ).bind(delivery, delivery).first();
     return Response.json(source ? {...snapshot, imported_source: source} : snapshot,
       {headers: {"Cache-Control": "no-store"}});
@@ -299,12 +299,17 @@ async function importHostedSource(env: Env, data: Record<string, unknown>, insta
     revision, content, linked_issue_ids: linked} = data;
   const sourceId = /^[A-Za-z0-9_-]{1,120}$/;
   const document = typeof kind === "string" && DOCUMENT_FORMATS.has(kind);
+  const encoding = data.encoding ?? "utf-8";
   if (typeof parent !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(parent) ||
       (!document && kind !== "ci_log" && kind !== "linked_issue") || typeof source !== "string" ||
       !sourceId.test(source) || typeof revision !== "string" || !sourceId.test(revision) ||
-      typeof content !== "string" || encoder.encode(content).length > 128 * 1024) {
+      typeof content !== "string" || (encoding !== "utf-8" &&
+        (!document || encoding !== "latin-1" || /[^\u0000-\u00ff]/.test(content)))) {
     return json({error: "invalid source envelope"}, 400);
   }
+  const sourceBytes = encoding === "latin-1"
+    ? Uint8Array.from(content, character => character.charCodeAt(0)) : encoder.encode(content);
+  if (sourceBytes.length > 128 * 1024) return json({error: "source too large"}, 400);
   if (kind === "linked_issue" && (!Array.isArray(linked) || !linked.includes(source))) {
     return json({error: "issue lacks a trusted link grant"}, 403);
   }
@@ -313,7 +318,7 @@ async function importHostedSource(env: Env, data: Record<string, unknown>, insta
     "WHERE d.delivery_id=? AND d.installation_id=? AND d.repository_id=? AND c.stopped=0",
   ).bind(parent, installation, repository).first<{pr: number, snapshot_id: string, payload: string}>();
   if (!parentRow) return json({error: "source outside intake scope"}, 403);
-  const contentDigest = await hash(encoder.encode(content));
+  const contentDigest = await hash(sourceBytes);
   const envelopeDigest = await hash(encoder.encode(JSON.stringify([parent, kind, source, revision, contentDigest])));
   const table = document ? "hosted_material" : "hosted_sources";
   try {
@@ -322,8 +327,9 @@ async function importHostedSource(env: Env, data: Record<string, unknown>, insta
         "WHERE EXISTS(SELECT 1 FROM control WHERE singleton=1 AND stopped=0)")
         .bind(delivery, installation, repository, parentRow.pr, envelopeDigest, parentRow.snapshot_id,
           new Date().toISOString(), parentRow.payload),
-      env.DB.prepare(`INSERT INTO ${table} VALUES(?,?,?,?,?,?,?)`)
-        .bind(delivery, parent, kind, source, revision, contentDigest, content),
+      env.DB.prepare(`INSERT INTO ${table} VALUES(?,?,?,?,?,?,?${document ? ",?" : ""})`)
+        .bind(delivery, parent, kind, source, revision, contentDigest, content,
+          ...(document ? [encoding] : [])),
       env.DB.prepare("INSERT INTO outbox(outbox_id,delivery_id) VALUES(?,?)")
         .bind("dispatch:" + delivery, delivery),
     ]);
