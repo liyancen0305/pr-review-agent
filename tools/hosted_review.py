@@ -14,7 +14,8 @@ import urllib.request
 from pathlib import Path
 
 from review_agent.common import canonical, digest, tree_digest
-from review_agent.hosted_audit import AuditedCapture, HostedAudit
+from review_agent.formatting import FORMAT_DESCRIPTIONS, assess, validate_candidate
+from review_agent.hosted_audit import AuditedCapture, HostedAudit, verify_hosted_audit
 from review_agent.investigation import investigate
 from review_agent.light_review import boolean_commitment_facts, route_review
 from review_agent.provider import Adapter, Blocked, minimize_payload
@@ -41,7 +42,8 @@ def send(path, packet, outbound=None, *, timeout=30):
             for name, content in (("url", request.full_url.encode()), ("body", body)):
                 outbound.append(
                     {
-                        "ref": f"coordinator-{path}-{name}",
+                        "ref": f"coordinator-{path}-{name}"
+                        + (f"-{packet['request_id']}" if path.startswith("provider-") else ""),
                         "sha256": digest(content),
                         "bytes_b64": base64.b64encode(content).decode(),
                         "sent": True,
@@ -105,23 +107,52 @@ def review(intake, outbound, progress=None):
     )
     if "snapshot_id" not in snapshot:
         return {"status": "partial", "reason": "missing_git_history"}
-    corpus = Corpus(snapshot)
+    source = intake.get("imported_source")
     result = {
-        "material_snapshot_id": corpus.version,
-        "coverage_gap_count": len(corpus.gaps),
+        "material_snapshot_id": snapshot["snapshot_id"],
+        "target_base": snapshot["base"],
+        "merge_base": snapshot["merge_base"],
+        "head": snapshot["head"],
+        "requirement_digest": snapshot["requirement_digest"],
+        "coverage_gap_count": len(snapshot["coverage_gaps"]),
     }
+    if (
+        source is None
+        and snapshot["format_eligible"]
+        and (snapshot["body"].strip().lower() in FORMAT_DESCRIPTIONS)
+    ):
+        ruff = os.environ.get("REVIEW_RUFF", "ruff")
+        try:
+            candidate = assess(snapshot, repo, ruff)
+            if candidate["route"] == "format":
+                files = candidate["files"]
+                result |= {"route": "format", "provider_attempts": []}
+                if not files:
+                    return result | {"status": "format_noop"}
+                candidate_digest = validate_candidate(snapshot, repo, ruff, files)
+                return result | {
+                    "status": "partial",
+                    "reason": "protected_format_verifier_unavailable",
+                    "candidate_digest": candidate_digest,
+                    "candidate_paths": sorted(files),
+                }
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return result | {"status": "partial", "reason": "formatter_unavailable"}
+
+    if source is None:
+        result["route"] = "review"
+    corpus = Corpus(snapshot)
+    result["coverage_gap_count"] = len(corpus.gaps)
     try:
-        adapter = Adapter("live", outbound=outbound, observe=progress)
+        adapter = Adapter(
+            "live",
+            outbound=outbound,
+            observe=progress,
+            authorize=getattr(outbound, "authorize", None),
+            record_usage=getattr(outbound, "record_usage", None),
+        )
     except Blocked:
         return result | {"status": "partial", "reason": "provider_preflight_missing"}
-    source = intake.get("imported_source")
-    if source is None and re.search(r"^\x60{3}diff\s*$", intake["body"], re.MULTILINE):
-        content = intake["body"]
-        source = {
-            "kind": "pull_request",
-            "content": content,
-            "content_digest": digest(content.encode()),
-        }
     if source:
         content = source["content"]
         if digest(content.encode(source.get("encoding", "utf-8"))) != source["content_digest"]:
@@ -190,8 +221,10 @@ def review(intake, outbound, progress=None):
     if light["action"] == "investigate":
         investigation = investigate(corpus, light, adapter)
         return result | {
-            "status": "partial",
-            "reason": investigation["stop_reason"],
+            "status": investigation["status"],
+            "reason": "protected_review_verifier_unavailable"
+            if investigation["status"] == "awaiting_verification"
+            else investigation["stop_reason"],
             "investigation": investigation,
         }
     return result | {"status": "observed_read_only_review"}
@@ -228,6 +261,8 @@ def main():
         {"refs": [{key: entry[key] for key in ("ref", "sha256", "sent")} for entry in outbound]},
     )
     outbound.audit = audit
+    outbound.authorize = lambda attempt: send("provider-attempt", binding | attempt, outbound)
+    outbound.record_usage = lambda usage: send("provider-usage", binding | usage, outbound)
     progress = None
     if intake.get("demo_monitoring") is True:
         decision_observed = None
@@ -267,6 +302,11 @@ def main():
         result = {"status": "partial", "reason": type(exc).__name__}
     if progress is not None:
         progress(result.get("provider_attempts", []), step="Receipt prepared")
+    result.update(
+        verifier_completion="unobserved",
+        author_delivery="unobserved",
+        branch_writes=0,
+    )
     safe_result = minimize_payload(result)
     audit.record(
         "hosted_review_finished",
@@ -285,6 +325,12 @@ def main():
         "event_chain_head": audit.head,
     }
     packet = binding | {"receipt": receipt}
+    verify_hosted_audit(
+        packet,
+        expected_input_digest=digest(admitted),
+        expected_snapshot=intake["snapshot_id"],
+        expected_kind=source["kind"] if source else "pull_request",
+    )
     try:
         accepted = send("receipt", packet)
     except urllib.error.HTTPError as exc:
@@ -292,7 +338,7 @@ def main():
     if accepted.get("receipt_digest") != digest(packet):
         raise SystemExit("Worker returned a different receipt digest")
     print(f"Private receipt accepted ({result['status']}).")
-    return 0 if result["status"] == "observed_read_only_review" else 2
+    return 0 if result["status"] in {"observed_read_only_review", "format_noop"} else 2
 
 
 if __name__ == "__main__":

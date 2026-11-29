@@ -137,6 +137,21 @@ flowchart TD
 
 ## Evidence and delivery status
 
+The ordinary signed webhook freezes author changes from the merge base to the PR
+head. The hosted coordinator can derive pinned Ruff bytes without AI credentials.
+An empty delta ends the formatting route without a commit. A nonempty delta
+requires a protected verification receipt and writer permit. The current
+external controller and writer workflow are scoped to the fixture, so an ordinary
+PR stops at that boundary with a private receipt. Business test and patch proposals
+also await protected verification and author delivery.
+
+T33 reports execution evidence, canary coverage and a separate behavioral verdict.
+Pass an offline aggregate with `python -m tools.live_cases --case T33 --grader-summary PATH`.
+Execution seals and clean canaries establish execution coverage. T33 passes once the
+offline aggregate for the exact sealed cohort reports all tasks met. The archived
+execution report preserves its original null quality metrics.
+
+
 - Fixture PR and verified App format commit [956be07](https://github.com/liyancen0305/pr-review-agent/commit/956be071c06741a6da760f0b828606bf54c19406).
 - [Live Worker](https://pr-review-agent.liyancen-pr-review.workers.dev/).
 - [Public version view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/fd08c40b4bc669345868db2a6a100ac4f4eef7e643b265141c7d911f7b271384) for the first hosted PR intake.

@@ -8,7 +8,7 @@ import tokenize
 from pathlib import PurePosixPath
 
 from .common import digest
-from .snapshot import allowed_path, git
+from .snapshot import allowed_path, git, raw_changes
 
 FORMAT_DESCRIPTIONS = {"", "apply ruff formatting", "format only"}
 RUFF_VERSION = b"ruff 0.9.10"
@@ -73,18 +73,7 @@ def assess(snapshot, repo, ruff):
     if subprocess.check_output([str(ruff), "--version"], timeout=10).strip() != RUFF_VERSION:
         raise ValueError("unexpected Ruff version")
 
-    raw = git(
-        repo,
-        "diff",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--no-renames",
-        "--raw",
-        "--abbrev=40",
-        "-z",
-        snapshot["merge_base"],
-        snapshot["head"],
-    )
+    raw = raw_changes(repo, snapshot["merge_base"], snapshot["head"])
     fields = iter(raw.rstrip(b"\0").split(b"\0")) if raw else iter(())
     files = {}
     try:

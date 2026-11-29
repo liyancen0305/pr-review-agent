@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014", "0015"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014", "0015", "0016"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -148,6 +148,62 @@ test("only the operator can advance Stop and Resume epochs", async () => {
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
 
+test("signed hosted reservations fence Stop and share the UTC budget across PRs", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "provider-attempts-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    const env: Env = {DB, GITHUB_WEBHOOK_SECRET: "fixture-hook", INSTALLATION_REPOSITORIES: '{"10":[20]}',
+      ACTIONS_REPOSITORY: "owner/repo", ACTIONS_COORDINATOR_SECRET: "fixture-coordinator",
+      ACTIONS_INSTALLATION_ID: "10", ACTIONS_REPOSITORY_ID: "20", STOP_TOKEN: "fixture-operator"};
+    const transport = t.mock.method(globalThis, "fetch", async () => {
+      throw new Error("unexpected dispatch");
+    });
+    const call = async (path: string, packet: object) => {
+      const body = new TextEncoder().encode(JSON.stringify(packet));
+      return fetchWorker(new Request("https://local/coordinator/" + path, {method: "POST", body,
+        headers: {"x-coordinator-signature": await signature(env.ACTIONS_COORDINATOR_SECRET!, body)}}), env);
+    };
+    const control = (action: string) => fetchWorker(new Request("https://local/operator/" + action, {
+      method: "POST", headers: {authorization: "Bearer " + env.STOP_TOKEN},
+    }), env);
+    const bindings = [{delivery_id: "ordinary-one", run_id: "123-1"},
+      {delivery_id: "ordinary-two", run_id: "124-1"}];
+    for (const [index, binding] of bindings.entries()) {
+      const event = fixture();
+      event.number = event.pull_request.number = 70 + index;
+      assert.equal((await send(env, event, binding.delivery_id)).status, 202);
+      assert.equal((await call("claim", binding)).status, 200);
+    }
+    const attempt = (binding: typeof bindings[0]) => ({...binding, request_id: crypto.randomUUID(),
+      role: "embed", reserved: 71, daily_cap: 100, payload_digest: "a".repeat(64),
+      utc_day: new Date().toISOString().slice(0, 10)});
+    const attempts = bindings.map(attempt);
+    const replies = await Promise.all(attempts.map(packet => call("provider-attempt", packet)));
+    assert.deepEqual(replies.map(reply => reply.status).sort(), [200, 409]);
+    const winner = attempts[replies.findIndex(reply => reply.status === 200)];
+    assert.equal((await call("provider-attempt", winner)).status, 409);
+    assert.equal((await control("stop")).status, 200);
+    assert.equal((await call("provider-attempt", {...attempt(bindings[0]), reserved: 1})).status, 409);
+    const outcomes: string[] = [];
+    const message = {body: {delivery_id: winner.delivery_id},
+      ack: () => outcomes.push("ack"), retry: () => outcomes.push("retry")};
+    await consumeReviewQueue({messages: [message]}, env);
+    assert.equal((await control("resume")).status, 200);
+    await DB.prepare("UPDATE hosted_reviews SET lease_until=0 WHERE delivery_id=? RETURNING lease_until")
+      .bind(winner.delivery_id).first();
+    await consumeReviewQueue({messages: [message]}, env);
+    assert.deepEqual(outcomes, ["ack", "ack"]);
+    assert.equal(transport.mock.callCount(), 0);
+    assert.equal((await call("provider-attempt", {...attempt(bindings[0]), reserved: 1})).status, 409);
+    assert.equal((await call("provider-usage", {...winner, run_id: "999-1", metered: 5})).status, 409);
+    assert.equal((await call("provider-usage", {...winner, metered: 5})).status, 200);
+    assert.equal((await call("provider-usage", {...winner, metered: 5})).status, 200);
+    assert.equal((await call("provider-usage", {...winner, metered: 6})).status, 409);
+    assert.deepEqual(await DB.prepare("SELECT count(*) AS n,sum(metered) AS metered FROM hosted_provider_attempts").first(),
+      {n: 1, metered: 5});
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
 test("queue wakeup carries only a durable delivery ID and can be retried", async () => {
   const dir = mkdtempSync(join(tmpdir(), "queue-"));
   try {
@@ -243,9 +299,10 @@ test("GitHub dispatch uses the durable outbox and sends only the delivery ID", a
       GITHUB_APP_ID: "30", GITHUB_APP_PRIVATE_KEY: privateKey, ACTIONS_REPOSITORY: "owner/repo",
       ACTIONS_REPOSITORY_ID: "20", ACTIONS_INSTALLATION_ID: "10"};
     assert.equal((await send(env, fixture(), "queued")).status, 202);
+    let dispatchDelivery = "queued";
     const transport = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
       const captured = await DB.prepare(
-        "SELECT body,status FROM hosted_dispatch_egress WHERE url=? AND method=?",
+        "SELECT body,status FROM hosted_dispatch_egress WHERE url=? AND method=? ORDER BY rowid DESC LIMIT 1",
       ).bind(url, init.method).first();
       assert.deepEqual(captured, {body: init.body ?? null, status: null});
       if (url.endsWith("/access_tokens")) {
@@ -255,7 +312,7 @@ test("GitHub dispatch uses the durable outbox and sends only the delivery ID", a
       if (url.endsWith("/dispatches")) {
         assert.equal(url, "https://api.github.com/repos/owner/repo/dispatches");
         assert.deepEqual(JSON.parse(String(init.body)), {
-          event_type: "pr-review-delivery", client_payload: {delivery_id: "queued"},
+          event_type: "pr-review-delivery", client_payload: {delivery_id: dispatchDelivery},
         });
       } else {
         assert.equal(url, "https://api.github.com/installation/token");
@@ -268,10 +325,17 @@ test("GitHub dispatch uses the durable outbox and sends only the delivery ID", a
       ack: () => outcomes.push("ack"), retry: () => outcomes.push("retry")};
     await consumeReviewQueue({messages: [{...message, body: {delivery_id: "missing"}}, message]}, env);
     await consumeReviewQueue({messages: [message]}, env);
-    assert.deepEqual(outcomes, ["retry", "ack", "ack"]);
-    assert.equal(transport.mock.callCount(), 3);
+    assert.equal((await send(env, fixture(), "fifo-next")).status, 202);
+    const next = {...message, body: {delivery_id: "fifo-next"}};
+    await consumeReviewQueue({messages: [next]}, env);
+    assert.equal(outcomes.at(-1), "retry");
+    await DB.prepare("UPDATE outbox SET status='consumed' WHERE delivery_id='queued' RETURNING status").first();
+    dispatchDelivery = "fifo-next";
+    await consumeReviewQueue({messages: [next]}, env);
+    assert.deepEqual(outcomes, ["retry", "ack", "ack", "retry", "ack"]);
+    assert.equal(transport.mock.callCount(), 6);
     const captured = DB.execute([DB.prepare("SELECT method,body,status FROM hosted_dispatch_egress ORDER BY rowid")])[0];
-    assert.deepEqual(captured.map((entry: {status: number}) => entry.status), [201, 204, 204]);
+    assert.deepEqual(captured.map((entry: {status: number}) => entry.status), [201, 204, 204, 201, 204, 204]);
     assert.ok(!JSON.stringify(captured).includes("test-ephemeral"));
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

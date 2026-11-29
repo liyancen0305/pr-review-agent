@@ -54,7 +54,8 @@ def patch_paths(diff):
 
 
 def patch_binding(proposal, corpus):
-    test, code = proposal["test_patch"], proposal["code_patch"]
+    test = proposal["test_patch"]
+    code = "" if proposal.get("action") == "run_test" else proposal["code_patch"]
     tests, sources = patch_paths(test), patch_paths(code)
 
     def test_path(path):
@@ -190,7 +191,9 @@ def investigate(corpus, light, adapter, *, development_proposals=(), clock=time.
             if not isinstance(span, dict) or set(span) != {"path", "line_start", "line_end"}:
                 raise ValueError("invalid investigation read")
             corpus.read(span["path"], span["line_start"], span["line_end"])
-        if proposal["action"] == "propose_patch":
+        if proposal["action"] == "propose_patch" or (
+            proposal["action"] == "run_test" and "test_patch" in proposal
+        ):
             patch_binding(proposal, corpus)
 
     result = {
@@ -235,13 +238,18 @@ def investigate(corpus, light, adapter, *, development_proposals=(), clock=time.
         attempts.append({"provider_attempts": adapter.records[start:], "proposal": proposal})
         if proposal["action"] != "read_more":
             action = proposal["action"]
+            plan = (
+                patch_binding(proposal, corpus)
+                if action in {"run_test", "propose_patch"} and "test_patch" in proposal
+                else None
+            )
             return result | {
                 "status": "awaiting_verification"
                 if action in {"run_test", "propose_patch"}
                 else "partial",
                 "stop_reason": action,
                 "proposal": proposal,
-                "plan": patch_binding(proposal, corpus) if action == "propose_patch" else None,
+                "plan": plan,
             }
         span = proposal["next_read"]
         reference = corpus.read(span["path"], span["line_start"], span["line_end"])

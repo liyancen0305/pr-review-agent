@@ -73,12 +73,24 @@ def validate(role, result, count=1):
 
 
 class Adapter:
-    def __init__(self, mode, scenario="normal", limit=500, *, outbound=None, observe=None):
+    def __init__(
+        self,
+        mode,
+        scenario="normal",
+        limit=500,
+        *,
+        outbound=None,
+        observe=None,
+        authorize=None,
+        record_usage=None,
+    ):
         self.mode, self.scenario = mode, scenario
         self.limit, self.reserved = limit, 0
         self.records = []
         self.outbound = outbound
         self.observe = observe
+        self.authorize = authorize
+        self.record_usage = record_usage
         self.models = {k: os.environ.get(k.upper() + "_MODEL", v) for k, v in MODELS.items()}
         if mode == "live":
             required = (
@@ -101,6 +113,8 @@ class Adapter:
                 raise Blocked("budget receipt must be from this UTC day")
             if receipt.get("remaining_free_neurons", 0) < limit + 1000:
                 raise Blocked("insufficient free allocation including core/demo reserve")
+            self.utc_day = receipt["utc_date"]
+            self.daily_cap = min(8000, int(receipt["remaining_free_neurons"]) - 1000)
             if not receipt.get("source") or receipt.get("competing_traffic") is not False:
                 raise Blocked("budget receipt needs source and exclusive pilot window")
 
@@ -175,6 +189,21 @@ class Adapter:
                                 ("provider-url-", request.full_url.encode()),
                             )
                         ]
+                    if self.authorize is not None:
+                        try:
+                            self.authorize(
+                                {
+                                    "request_id": record["request_id"],
+                                    "role": role,
+                                    "payload_digest": record["payload_digest"],
+                                    "reserved": bound,
+                                    "utc_day": self.utc_day,
+                                    "daily_cap": self.daily_cap,
+                                }
+                            )
+                        except (OSError, ValueError):
+                            record["status"] = "dispatch_denied"
+                            raise Blocked("durable provider authorization unavailable") from None
                     with urllib.request.urlopen(request, timeout=30) as stream:
                         if outbound is not None:
                             for entry in outbound:
@@ -187,7 +216,19 @@ class Adapter:
                     if envelope.get("success") is not True:
                         raise ValueError("provider returned unsuccessful envelope")
                     response = envelope["result"]
-                    record["provider_usage"] = response.get("usage")
+                    usage = response.get("usage")
+                    record["provider_usage"] = usage
+                    neurons = usage.get("neurons") if isinstance(usage, dict) else None
+                    if type(neurons) in (int, float) and math.isfinite(neurons) and neurons >= 0:
+                        record["neurons"] = {"value": neurons, "source": "provider_usage"}
+                        if self.record_usage is not None:
+                            try:
+                                self.record_usage(
+                                    {"request_id": record["request_id"], "metered": neurons}
+                                )
+                            except (OSError, ValueError):
+                                record["usage_reconciliation"] = "unconfirmed"
+                                raise Blocked("provider usage reconciliation unavailable") from None
                     if role != "embed":
                         if "response" in response:
                             content = response["response"]

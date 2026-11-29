@@ -99,6 +99,13 @@ def main():
         target.write_bytes(canonical({"grade_source": "local_model_rubric_review", "rows": rows}))
         print(f"Reviewed {len(rows)} of {len(inputs)} sealed runs", flush=True)
 
+    summary = {"cohort_digest": digest(sorted(row["seal_digest"] for row in rows))}
+    for verdict in sorted(VERDICTS):
+        summary[verdict] = sum(row["utility"] == verdict for row in rows)
+    temporary = args.root / "offline-rubric-summary.tmp"
+    temporary.write_bytes(canonical(summary))
+    temporary.replace(args.root / "offline-rubric-summary.json")
+
 
 if __name__ == "__main__":
     main()

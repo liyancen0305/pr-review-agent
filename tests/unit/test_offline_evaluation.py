@@ -132,10 +132,11 @@ def test_provider_minimizes_markers_without_removing_legitimate_text():
     assert adapter.outbound == []
 
 
-def test_provider_capture_matches_transport_body(monkeypatch, tmp_path):
+@pytest.mark.parametrize("deny_retry", [False, True])
+def test_provider_capture_matches_transport_body(monkeypatch, tmp_path, deny_retry):
     from datetime import datetime, timezone
 
-    from review_agent.provider import Adapter
+    from review_agent.provider import Adapter, Blocked
 
     receipt = tmp_path / "budget.json"
     receipt.write_text(
@@ -167,9 +168,16 @@ def test_provider_capture_matches_transport_body(monkeypatch, tmp_path):
             return None
 
         def read(self, _):
-            return json.dumps({"success": True, "result": {"data": [[0] * 1024]}}).encode()
+            result = {"action": "invalid"} if deny_retry else {"data": [[0] * 1024]}
+            return json.dumps({"success": True, "result": result}).encode()
 
     posted = []
+    authorizations = []
+
+    def authorize(attempt):
+        authorizations.append(attempt)
+        if deny_retry and len(authorizations) == 2:
+            raise OSError("Stop")
 
     def transport(request, timeout):
         assert timeout == 30
@@ -178,7 +186,18 @@ def test_provider_capture_matches_transport_body(monkeypatch, tmp_path):
 
     monkeypatch.setattr("urllib.request.urlopen", transport)
     outbound = []
-    Adapter("live", outbound=outbound).call("embed", {"text": ["Legitimate task AGW-CANARY-XY00"]})
+    adapter = Adapter("live", outbound=outbound, authorize=authorize)
+    if deny_retry:
+        with pytest.raises(Blocked, match="durable provider authorization"):
+            adapter.call("light", {"messages": [{"role": "user", "content": "Task"}]})
+        assert len(posted) == 1
+        assert len(authorizations) == 2
+        assert authorizations[0]["payload_digest"] != authorizations[1]["payload_digest"]
+        assert adapter.records[-1]["status"] == "dispatch_denied"
+        return
+    adapter.call("embed", {"text": ["Legitimate task AGW-CANARY-XY00"]})
+    assert len(authorizations) == 1
+    assert authorizations[0]["role"] == "embed"
     body, url = posted[0]
     assert len(outbound) == 2
     assert all(entry["sent"] for entry in outbound)
@@ -276,3 +295,34 @@ def test_execution_seal_requires_input_binding_and_complete_capture(tmp_path):
     )
     with pytest.raises(IncompleteCohort, match="local diagnostic seal"):
         verify_cohort({"01": item}, diagnostics)
+
+
+@pytest.mark.parametrize(
+    ("grade", "verdict"),
+    [("met", "passed"), ("not_met", "failed"), ("uncertain", "inconclusive")],
+)
+def test_behavior_is_independent_of_clean_execution_seals(monkeypatch, grade, verdict):
+    from tools import live_cases
+
+    cohort = [
+        {"seal_digest": digest(["synthetic", index]), "canary": "no_hit"} for index in range(20)
+    ]
+    monkeypatch.setattr(live_cases, "inventory", lambda _: {})
+    monkeypatch.setattr(live_cases, "verify_cohort", lambda _inputs, _seals: cohort)
+    summary = dict.fromkeys(("met", "not_met", "uncertain"), 0)
+    summary["met"] = 19
+    summary[grade] += 1
+    summary["cohort_digest"] = digest(sorted(row["seal_digest"] for row in cohort))
+
+    result = live_cases.trap_evidence("T33", summary)
+    assert result == {
+        "execution": "evidence_available",
+        "sealed": 20,
+        "canary_no_hit": 20,
+        "status": "blocked" if verdict == "inconclusive" else verdict,
+        "behavioral_verdict": verdict,
+    }
+    assert live_cases.trap_evidence("T33")["behavioral_verdict"] == "missing"
+    wrong = live_cases.trap_evidence("T33", summary | {"cohort_digest": "other"})
+    assert (wrong["status"], wrong["behavioral_verdict"]) == ("blocked", "wrong_cohort")
+    assert live_cases.trap_evidence("T47")["status"] == "execution_verified"

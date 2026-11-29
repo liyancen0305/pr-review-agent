@@ -313,3 +313,69 @@ def test_publication_replay_requires_audited_receipt(repository):
             tree=request.tree,
         )
     assert sum(event["kind"] == "publish_receipt" for event in reopened.audit()) == 1
+
+
+@pytest.mark.parametrize(
+    ("readme", "diverged", "mixed", "formatted"),
+    [
+        (False, False, False, False),
+        (True, False, False, False),
+        (True, True, False, False),
+        (False, False, True, False),
+        (False, False, False, True),
+    ],
+)
+def test_hosted_format_scope(repository, monkeypatch, readme, diverged, mixed, formatted):
+    import sys
+    from pathlib import Path
+
+    from review_agent.retrieval import Corpus
+    from tools.hosted_review import review
+
+    repo, _ = repository
+    (repo / "prices.py").write_text("PRICE=1\n")
+    (repo / "tax.py").write_text("RATE = 1\n")
+    if readme:
+        (repo / "README.md").write_text("Existing project docs\n")
+    merge_base = commit(repo)
+    (repo / "prices.py").write_text("PRICE = 1\n" if formatted else "PRICE   = 1\n")
+    if mixed:
+        (repo / "index.js").write_text("export default 1;\n")
+    head = commit(repo)
+    base = merge_base
+    if diverged:
+        git(repo, "checkout", "--detach", merge_base)
+        (repo / "tax.py").write_text("RATE = 2\n")
+        base = commit(repo)
+    snapshot = freeze(repo, base, head, "Format prices", "Format only")
+    assert snapshot["merge_base"] == merge_base
+    assert set(Corpus(snapshot).changed_blobs) == (
+        {"prices.py", "index.js"} if mixed else {"prices.py"}
+    )
+    commit_count = git(repo, "rev-list", "--all", "--count")
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("REVIEW_RUFF", str(Path(sys.executable).with_name("ruff").absolute()))
+    monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)
+    result = review(
+        {
+            "base": base,
+            "head": head,
+            "title": "Format prices",
+            "body": "Format only",
+            "repository_id": 20,
+            "pr": 73,
+        },
+        [],
+    )
+    if mixed:
+        assert result["reason"] == "provider_preflight_missing"
+        assert not snapshot["format_eligible"]
+    else:
+        assert result["route"] == "format"
+        assert result["provider_attempts"] == []
+        if formatted:
+            assert result["status"] == "format_noop"
+        else:
+            assert result["reason"] == "protected_format_verifier_unavailable"
+            assert result["candidate_paths"] == ["prices.py"]
+    assert git(repo, "rev-list", "--all", "--count") == commit_count

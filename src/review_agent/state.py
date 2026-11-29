@@ -54,6 +54,7 @@ class State:
         self.db.executescript((root / "migrations/0003.sql").read_text())
         self.db.executescript((root / "migrations/0004.sql").read_text())
         self.db.executescript((root / "migrations/0005.sql").read_text())
+        self.db.executescript((root / "migrations/0016.sql").read_text())
 
     @contextmanager
     def transaction(self):
@@ -355,8 +356,12 @@ class State:
                 attempt = 2
             day = datetime.fromtimestamp(self.clock(), timezone.utc).date().isoformat()
             day_total = self.db.execute(
-                "SELECT coalesce(sum(coalesce(actual,reserved)),0) FROM requests WHERE utc_day=?",
-                (day,),
+                """SELECT
+                   (SELECT coalesce(sum(coalesce(actual,reserved)),0)
+                    FROM requests WHERE utc_day=?)
+                   + (SELECT coalesce(sum(max(reserved,coalesce(metered,0))),0)
+                      FROM hosted_provider_attempts WHERE utc_day=?)""",
+                (day, day),
             ).fetchone()[0]
             run_total = self.db.execute(
                 "SELECT coalesce(sum(coalesce(actual,reserved)),0) FROM requests WHERE run_id=?",

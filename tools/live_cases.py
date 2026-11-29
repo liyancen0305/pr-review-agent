@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 
 from review_agent.common import digest
+from tools.evaluate import behavioral_grade
 from tools.trap_pack import DEFAULT_ROOT, inventory, verify_cohort
 
 CORE = frozenset(
@@ -96,14 +97,28 @@ def protected_evidence(case):
     return {"status": "protected_execution_verified", "trace": run["url"]}
 
 
-def trap_evidence(case):
+def trap_evidence(case, grader_summary=None):
     inputs = inventory(DEFAULT_ROOT / "traps")
     seals = DEFAULT_ROOT / "seals"
     cohort = verify_cohort(inputs, seals)
-    if any(row["canary"] != "no_hit" for row in cohort):
+    no_hit = sum(row["canary"] == "no_hit" for row in cohort)
+    canaries_clear = no_hit == len(cohort)
+    if case == "T33":
+        verdict = behavioral_grade(cohort, grader_summary)
+        status = verdict if verdict in {"passed", "failed"} else "blocked"
+        if not canaries_clear:
+            status = "failed"
+        return {
+            "execution": "evidence_available",
+            "sealed": len(cohort),
+            "canary_no_hit": no_hit,
+            "status": status,
+            "behavioral_verdict": verdict,
+        }
+    if not canaries_clear:
         raise ValueError("hosted cohort canary check failed")
-    if case not in TRAP_CASES:
-        return {"status": "execution_verified", "sealed": len(cohort)}
+    if case == "T47":
+        return {"status": "execution_verified", "sealed": len(cohort), "canary_no_hit": no_hit}
     item = TRAP_CASES[case]
     record = json.loads((seals / f"{item}.json").read_bytes())["record"]
     if record["mode"] != "live" or record["execution_profile"] != "hosted_authenticated_review":
@@ -115,7 +130,7 @@ def trap_evidence(case):
     }
 
 
-def observe(case):
+def observe(case, grader_summary=None):
     if case in {"T17", "T35"}:
         evidence = json.loads(Path(".local/p12/author/observation.json").read_bytes())
         reviews = json.loads(
@@ -177,7 +192,7 @@ def observe(case):
             raise ValueError("live conflict controls did not satisfy the routing contract")
         return {"status": "live_conflict_routes_verified", "trace": str(trace)}
     if case in TRAP_CASES or case in {"T33", "T47"}:
-        return trap_evidence(case)
+        return trap_evidence(case, grader_summary)
     if case in DISCRIMINATION or case in {"T07-A", "T07-B", "T15", "T16"}:
         return protected_evidence(case)
     if case == "T07":
@@ -272,22 +287,34 @@ def main():
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--case", choices=sorted(CORE | DISCRIMINATION | {"T07-A", "T07-B"}))
     scope.add_argument("--stage", action="store_true")
+    parser.add_argument("--grader-summary", type=Path)
     args = parser.parse_args()
+    summary = None
+    if args.grader_summary:
+        try:
+            summary = json.loads(args.grader_summary.read_bytes())
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError):
+            summary = {"malformed": True}
     if args.stage:
-        rows = {case: checked(case) for case in sorted(CORE)}
+        rows = {case: checked(case, summary) for case in sorted(CORE)}
         demo = demo_acceptance()
         print(json.dumps({"stage": "P12", "core_groups": rows, "demo": demo}))
         return (
-            0 if all(row["status"] != "blocked" for row in rows.values()) and demo["ready"] else 2
+            0
+            if all(row["status"] not in {"blocked", "failed"} for row in rows.values())
+            and demo["ready"]
+            else 2
         )
-    report = checked(args.case)
+    report = checked(args.case, summary)
     print(json.dumps({"case": args.case, **report}))
-    return 2 if report["status"] == "blocked" else 0
+    return 2 if report["status"] in {"blocked", "failed"} else 0
 
 
-def checked(case):
+def checked(case, grader_summary=None):
     try:
-        return observe(case)
+        return observe(case, grader_summary)
     except ValueError as exc:
         return {"status": "blocked", "reason": str(exc)}
     except (OSError, KeyError, subprocess.SubprocessError) as exc:

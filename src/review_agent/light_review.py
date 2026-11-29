@@ -89,7 +89,7 @@ def boolean_commitment_facts(snapshot, corpus, retrieval, repo):
             path = span["path"]
             try:
                 corpus.read_diff(path, span["line_start"], span["line_end"])
-                previous = git(repo, "show", snapshot["base"] + ":" + path).decode("utf-8")
+                previous = git(repo, "show", snapshot["merge_base"] + ":" + path).decode("utf-8")
                 current = git(repo, "show", snapshot["head"] + ":" + path).decode("utf-8")
                 if SECRET.search(previous) or SECRET.search(current):
                     continue

@@ -13,6 +13,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Install pinned formatter
+        run: pipx install ruff==0.9.10
       - name: Claim and review the frozen delivery
         env:
           ACTIONS_COORDINATOR_SECRET: ${{ secrets.ACTIONS_COORDINATOR_SECRET }}

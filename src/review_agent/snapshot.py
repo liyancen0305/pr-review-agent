@@ -46,6 +46,21 @@ def git(repo, *args):
     )
 
 
+def raw_changes(repo, merge_base, head):
+    return git(
+        repo,
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--abbrev=40",
+        "--raw",
+        "-z",
+        merge_base,
+        head,
+    )
+
+
 def freeze(repo, base, head, title, body, *, repository_id=1, pr=1, linked=()):
     if not all(re.fullmatch(r"[a-f0-9]{40}", value) for value in (base, head)):
         raise ValueError("full commit SHAs required")
@@ -58,6 +73,7 @@ def freeze(repo, base, head, title, body, *, repository_id=1, pr=1, linked=()):
         tree = git(repo, "rev-parse", head + "^{tree}").decode().strip()
         merge_base = git(repo, "merge-base", base, head).decode().strip()
         entries = git(repo, "ls-tree", "-rz", "--full-tree", head).split(b"\0")
+        changes = raw_changes(repo, merge_base, head)
     except subprocess.CalledProcessError:
         return {
             "head": head,
@@ -101,18 +117,8 @@ def freeze(repo, base, head, title, body, *, repository_id=1, pr=1, linked=()):
             gaps.append("missing_or_binary:" + path)
     for path in linked - sources.keys():
         gaps.append("linked_requirement_unavailable:" + path)
-    changes = git(
-        repo,
-        "diff",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--no-renames",
-        "--abbrev=40",
-        "--raw",
-        "-z",
-        base,
-        head,
-    )
+    records = changes[:-1].split(b"\0") if changes else []
+    available_paths = {path.encode() for path in sources}
     # Preserve exact requirement text; paragraphs are references, not inferred gold labels.
     clauses = [
         {"clause_id": digest([i, line]), "line": i, "text": line}
@@ -136,7 +142,7 @@ def freeze(repo, base, head, title, body, *, repository_id=1, pr=1, linked=()):
         "sources": sources,
         "change_evidence_digest": digest(changes),
         "change_evidence_hex": changes.hex(),
-        "format_eligible": not gaps,
+        "format_eligible": all(path in available_paths for path in records[1::2]),
     }
     result["snapshot_id"] = digest(result)
     return result

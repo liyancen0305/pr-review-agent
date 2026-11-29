@@ -207,7 +207,8 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt" ||
       pathname === "/coordinator/source" || pathname === "/coordinator/stop-probe" ||
       pathname === "/coordinator/author-write" || pathname === "/coordinator/demo-progress" ||
-      pathname === "/coordinator/demo-phase")
+      pathname === "/coordinator/demo-phase" || pathname === "/coordinator/provider-attempt" ||
+      pathname === "/coordinator/provider-usage")
     return coordinatorRequest(request, env, pathname);
   if (request.method !== "GET") return json({error: "not found"}, 404);
   if (pathname === "/demo-monitor.js" && env.DEMO_RUN_PR)
@@ -241,7 +242,9 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   const summary = await env.DB.prepare(
     "SELECT s.repository_id,s.pr,s.head,s.base,d.received_at,o.status AS dispatch_status," +
     "coalesce(v.run_id,h.run_id) AS run_id,coalesce(v.state,json_extract(h.receipt,'$.receipt.result.status')) AS state," +
-    "(SELECT sum(actual) FROM requests WHERE run_id=v.run_id) AS used_neurons," +
+    "CASE WHEN v.run_id IS NOT NULL THEN (SELECT sum(actual) FROM requests WHERE run_id=v.run_id) " +
+    "ELSE (SELECT CASE WHEN count(*)=count(metered) THEN sum(metered) END " +
+    "FROM hosted_provider_attempts a WHERE a.delivery_id=d.delivery_id AND a.run_id=h.run_id) END AS used_neurons," +
     "(SELECT count(*) FROM requests WHERE run_id=v.run_id AND status IN ('intent','sent','unknown')) AS pending_requests," +
     "(SELECT count(*) FROM requests WHERE run_id=v.run_id AND status NOT IN ('intent','sent','unknown')) AS completed_requests," +
     "(SELECT json_group_array(snapshot_id) FROM (SELECT snapshot_id FROM deliveries " +
@@ -333,6 +336,43 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     return json({error: "invalid run"}, 400);
   const delivery = data.delivery_id;
   const run = data.run_id;
+  if (pathname.endsWith("/provider-usage")) {
+    const {request_id, metered} = data;
+    if (typeof request_id !== "string" || typeof metered !== "number" ||
+        !Number.isFinite(metered) || metered < 0)
+      return json({error: "invalid provider usage"}, 400);
+    const recorded = await env.DB.prepare(
+      "UPDATE hosted_provider_attempts SET metered=? WHERE request_id=? AND delivery_id=? AND run_id=? " +
+      "AND (metered IS NULL OR metered=?) AND EXISTS(SELECT 1 FROM deliveries d WHERE d.delivery_id=? " +
+      "AND d.installation_id=? AND d.repository_id=?) RETURNING metered",
+    ).bind(metered, request_id, delivery, run, metered, delivery, installation, repository).first();
+    return recorded ? json(recorded) : json({error: "provider usage not bound to attempt"}, 409);
+  }
+  if (pathname.endsWith("/provider-attempt")) {
+    const {request_id, role, payload_digest, reserved, utc_day, daily_cap} = data;
+    if (typeof request_id !== "string" || !/^[a-f0-9-]{36}$/.test(request_id) ||
+        typeof role !== "string" || !["embed", "light", "deep"].includes(role) ||
+        typeof payload_digest !== "string" || !/^[a-f0-9]{64}$/.test(payload_digest) ||
+        typeof reserved !== "number" || !Number.isSafeInteger(reserved) || reserved < 1 || reserved > 500 ||
+        typeof daily_cap !== "number" || !Number.isSafeInteger(daily_cap) || daily_cap < 1 || daily_cap > 8000 ||
+        typeof utc_day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(utc_day))
+      return json({error: "invalid provider reservation"}, 400);
+    const permit = await env.DB.prepare(
+      "INSERT INTO hosted_provider_attempts(request_id,delivery_id,run_id,stop_epoch,utc_day,role,payload_digest,reserved) " +
+      "SELECT ?,d.delivery_id,h.run_id,h.stop_epoch,date('now'),?,?,? " +
+      "FROM hosted_reviews h JOIN deliveries d USING(delivery_id) JOIN outbox o USING(delivery_id) " +
+      "JOIN control c ON c.singleton=1 WHERE d.delivery_id=? AND h.run_id=? " +
+      "AND d.installation_id=? AND d.repository_id=? AND o.status='pending' " +
+      "AND h.receipt IS NULL AND h.lease_until>unixepoch() AND c.stopped=0 AND c.stop_epoch=h.stop_epoch " +
+      "AND date('now')=? " +
+      "AND (SELECT coalesce(sum(max(reserved,coalesce(metered,0))),0) FROM hosted_provider_attempts WHERE run_id=h.run_id)+?<=500 " +
+      "AND (SELECT coalesce(sum(max(reserved,coalesce(metered,0))),0) FROM hosted_provider_attempts WHERE utc_day=date('now')) " +
+      "+(SELECT coalesce(sum(coalesce(actual,reserved)),0) FROM requests WHERE utc_day=date('now'))+?<=? " +
+      "ON CONFLICT(request_id) DO NOTHING RETURNING request_id,stop_epoch",
+    ).bind(request_id, role, payload_digest, reserved, delivery, run, installation, repository,
+      utc_day, reserved, reserved, daily_cap).first();
+    return permit ? json(permit) : json({error: "provider dispatch not authorized"}, 409);
+  }
   if (pathname.endsWith("/demo-phase"))
     return saveDemoPhase(env, data, run, delivery, repository, installation);
   if (pathname.endsWith("/demo-progress"))
@@ -534,19 +574,19 @@ export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}
         const repositoryId = Number(env.ACTIONS_REPOSITORY_ID);
         const allowed = await env.DB.prepare(
           "SELECT o.status," + FIFO_READY + " AS ready,coalesce(h.lease_until,0)>unixepoch() AS active," +
-          "o.dispatch_until>unixepoch() AS dispatching " +
+          "o.dispatch_until>unixepoch() AS dispatching,c.stopped " +
           "FROM outbox o JOIN deliveries d ON d.delivery_id=o.delivery_id " +
           "LEFT JOIN hosted_reviews h ON h.delivery_id=d.delivery_id " +
           "JOIN control c ON c.singleton=1 WHERE o.delivery_id=? " +
-          "AND d.installation_id=? AND d.repository_id=? AND c.stopped=0",
+          "AND d.installation_id=? AND d.repository_id=?",
         ).bind(body.delivery_id, installationId, repositoryId)
-          .first<{status: string, ready: number, active: number, dispatching: number}>();
-        if (allowed?.status === "consumed" || allowed?.status === "revoked" ||
+          .first<{status: string, ready: number, active: number, dispatching: number, stopped: number}>();
+        if (allowed?.status === "consumed" || allowed?.status === "revoked" || allowed?.status === "cancelled" ||
             allowed?.active === 1 || allowed?.dispatching === 1) {
           message.ack();
           continue;
         }
-        if (allowed?.status !== "pending" || allowed.ready !== 1) {
+        if (allowed?.status !== "pending" || allowed.ready !== 1 || allowed.stopped !== 0) {
           message.retry();
           continue;
         }
@@ -556,7 +596,7 @@ export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}
           "AND EXISTS(SELECT 1 FROM control WHERE singleton=1 AND stopped=0) RETURNING dispatch_until",
         ).bind(body.delivery_id).first();
         if (!reserved) {
-          message.ack();
+          message.retry();
           continue;
         }
         if (await dispatchReview({

@@ -166,12 +166,41 @@ def summarize(planned, observations):
         "executed": len(completed),
         "not_run": len(cohort - completed.keys()),
         "passed": sum(item["status"] == "passed" for item in observations),
+        "routing": {
+            "numerator": sum(item["route_ok"] for item in observations),
+            "denominator": len(completed),
+        },
+        "evidence_support": {
+            "numerator": sum(item["evidence_ok"] for item in observations),
+            "denominator": len(completed),
+        },
+        "strict_pass": {
+            "numerator": sum(item["status"] == "passed" for item in observations),
+            "denominator": len(completed),
+        },
         "tp": tp,
         "fp": fp,
         "fn": fn,
         "precision": tp / (tp + fp) if tp + fp else None,
         "recall": tp / (tp + fn) if tp + fn else None,
     }
+
+
+def behavioral_grade(cohort, summary):
+    """Interpret only a cohort-bound aggregate produced by the offline grader."""
+    if summary is None:
+        return "missing"
+    cohort_digest = digest(sorted(row["seal_digest"] for row in cohort))
+    if not isinstance(summary, dict) or "cohort_digest" not in summary:
+        return "inconclusive"
+    if summary["cohort_digest"] != cohort_digest:
+        return "wrong_cohort"
+    counts = [summary.get(key) for key in ("met", "not_met", "uncertain")]
+    if any(type(count) is not int or count < 0 for count in counts) or sum(counts) != len(cohort):
+        return "inconclusive"
+    if counts[1]:
+        return "failed"
+    return "passed" if counts[0] and not counts[2] else "inconclusive"
 
 
 def main():

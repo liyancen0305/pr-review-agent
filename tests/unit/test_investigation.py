@@ -143,6 +143,12 @@ def test_t07_proposal_waits_for_independent_validation():
     result = investigate(corpus, light, Adapter("dev"), development_proposals=[proposal])
     assert result["status"] == "awaiting_verification"
     assert result["plan"]["test_patch_digest"] == digest(TEST.encode())
+    test_only = proposal | {"action": "run_test"}
+    del test_only["code_patch"]
+    result = investigate(corpus, light, Adapter("dev"), development_proposals=[test_only])
+    assert result["status"] == "awaiting_verification"
+    assert result["plan"]["test_patch_digest"] == digest(TEST.encode())
+    assert result["plan"]["code_patch_digest"] == digest(b"")
     with pytest.raises(ValueError, match="test ID"):
         patch_binding(proposal | {"test_id": "test_create.py::test_create"}, corpus)
     with pytest.raises(ValueError, match="regular"):
