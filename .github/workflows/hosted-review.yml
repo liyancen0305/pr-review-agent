@@ -1,0 +1,29 @@
+name: Hosted PR review coordinator
+on:
+  repository_dispatch:
+    types: [pr-review-delivery]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Claim and review the frozen delivery
+        env:
+          ACTIONS_COORDINATOR_SECRET: ${{ secrets.ACTIONS_COORDINATOR_SECRET }}
+          REVIEW_WORKER_URL: https://pr-review-agent.liyancen-pr-review.workers.dev
+          REVIEW_DELIVERY_ID: ${{ github.event.client_payload.delivery_id }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          CF_FREE_PLAN_VERIFIED: ${{ vars.CF_FREE_PLAN_VERIFIED }}
+          CF_BUDGET_RECEIPT: ${{ runner.temp }}/workers-ai-budget.json
+          CF_BUDGET_JSON: ${{ secrets.CF_BUDGET_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$CF_BUDGET_JSON" > "$CF_BUDGET_RECEIPT"
+          PYTHONPATH=src python3 -m tools.hosted_review

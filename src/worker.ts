@@ -1,4 +1,6 @@
 /** Authenticated intake and an explicitly enabled, read-only run view. */
+import {dispatchReview} from "./github_dispatch";
+
 export interface Statement {
   bind(...values: unknown[]): Statement;
   first<T>(): Promise<T | null>;
@@ -15,7 +17,15 @@ export interface Env {
   PUBLIC_RUN_REPOSITORY_IDS?: string;
   STOP_TOKEN?: string;
   REVIEW_QUEUE?: {send(message: {delivery_id: string}): Promise<void>};
+  REVIEW_COORDINATOR?: {fetch(request: Request): Promise<Response>};
+  GITHUB_APP_ID?: string;
+  GITHUB_APP_PRIVATE_KEY?: string;
+  ACTIONS_REPOSITORY?: string;
+  ACTIONS_REPOSITORY_ID?: string;
+  ACTIONS_INSTALLATION_ID?: string;
+  ACTIONS_COORDINATOR_SECRET?: string;
 }
+type ReviewQueueMessage = {body: unknown; ack(): void; retry(): void};
 const encoder = new TextEncoder();
 const json = (body: unknown, status = 200) => Response.json(body, {status});
 const object = (value: unknown): value is Record<string, any> =>
@@ -187,6 +197,8 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/webhook") return intake(request, env);
   if (pathname === "/operator/stop") return controlRequest(request, env, true);
   if (pathname === "/operator/resume") return controlRequest(request, env, false);
+  if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt")
+    return coordinatorRequest(request, env, pathname);
   if (request.method !== "GET") return json({error: "not found"}, 404);
   if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
   const match = /^\/runs\/([a-f0-9]{64})$/.exec(pathname);
@@ -225,4 +237,96 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   return page("Review intake", `<h1>Pull request #${escapeHtml(summary.pr)}</h1><dl>${fields}</dl>${history}`);
 }
 
-export default { fetch: fetchWorker };
+async function coordinatorRequest(request: Request, env: Env, pathname: string) {
+  if (request.method !== "POST" || !env.ACTIONS_COORDINATOR_SECRET)
+    return json({error: "not found"}, 404);
+  let bytes: Uint8Array;
+  try { bytes = await boundedBody(request, 512 * 1024); }
+  catch { return json({error: "payload too large"}, 413); }
+  const receiptSignature = request.headers.get("x-coordinator-signature");
+  if (!await authentic(env.ACTIONS_COORDINATOR_SECRET, receiptSignature, bytes))
+    return json({error: "unauthorized"}, 401);
+  let data: unknown;
+  try { data = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes)); }
+  catch { return json({error: "invalid JSON"}, 400); }
+  if (!object(data) || typeof data.delivery_id !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(data.delivery_id) ||
+      typeof data.run_id !== "string" || !/^\d{1,20}-\d{1,10}$/.test(data.run_id))
+    return json({error: "invalid delivery or run"}, 400);
+  const installation = Number(env.ACTIONS_INSTALLATION_ID);
+  const repository = Number(env.ACTIONS_REPOSITORY_ID);
+  if (!id(installation) || !id(repository)) return json({error: "coordinator unavailable"}, 503);
+  const delivery = data.delivery_id;
+  const run = data.run_id;
+  if (pathname.endsWith("/claim")) {
+    const claim = await env.DB.prepare(
+      "INSERT INTO hosted_reviews(delivery_id,run_id,stop_epoch) " +
+      "SELECT d.delivery_id,?,c.stop_epoch FROM deliveries d JOIN outbox o USING(delivery_id) " +
+      "JOIN control c ON c.singleton=1 WHERE d.delivery_id=? AND d.installation_id=? " +
+      "AND d.repository_id=? AND o.status='pending' AND c.stopped=0 " +
+      "ON CONFLICT(delivery_id) DO NOTHING RETURNING run_id",
+    ).bind(run, delivery, installation, repository).first<{run_id: string}>();
+    if (!claim) return json({error: "delivery not claimable"}, 409);
+    const snapshot = await env.DB.prepare(
+      "SELECT s.snapshot_id,s.repository_id,s.pr,s.base,s.head,s.title,s.body " +
+      "FROM snapshots s JOIN deliveries d USING(snapshot_id) WHERE d.delivery_id=?",
+    ).bind(delivery).first();
+    return Response.json(snapshot, {headers: {"Cache-Control": "no-store"}});
+  }
+  if (!object(data.receipt) || typeof data.receipt.snapshot_id !== "string")
+    return json({error: "invalid receipt"}, 400);
+  const receipt = new TextDecoder().decode(bytes);
+  const digest = await hash(bytes);
+  const updated = await env.DB.prepare(
+    "UPDATE hosted_reviews SET receipt=?,receipt_digest=?,receipt_signature=? WHERE delivery_id=? AND run_id=? " +
+    "AND (receipt_digest IS NULL OR receipt_digest=?) " +
+    "AND stop_epoch=(SELECT stop_epoch FROM control WHERE singleton=1 AND stopped=0) " +
+    "AND EXISTS(SELECT 1 FROM deliveries WHERE delivery_id=? AND snapshot_id=?) RETURNING receipt_digest",
+  ).bind(receipt, digest, receiptSignature, delivery, run, digest, delivery, data.receipt.snapshot_id).first();
+  return updated ? json(updated) : json({error: "receipt not accepted"}, 409);
+}
+
+export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}, env: Env) {
+  for (const message of batch.messages) {
+    const body = message.body;
+    if (!object(body) || typeof body.delivery_id !== "string" ||
+        !/^[A-Za-z0-9-]{1,100}$/.test(body.delivery_id)) {
+      message.ack();
+      continue;
+    }
+    try {
+      if (env.ACTIONS_REPOSITORY) {
+        const installationId = Number(env.ACTIONS_INSTALLATION_ID);
+        const repositoryId = Number(env.ACTIONS_REPOSITORY_ID);
+        const allowed = await env.DB.prepare(
+          "SELECT o.status FROM outbox o JOIN deliveries d ON d.delivery_id=o.delivery_id " +
+          "JOIN control c ON c.singleton=1 WHERE o.delivery_id=? " +
+          "AND d.installation_id=? AND d.repository_id=? AND c.stopped=0",
+        ).bind(body.delivery_id, installationId, repositoryId).first<{status: string}>();
+        if (allowed?.status === "consumed" || allowed?.status === "revoked") {
+          message.ack();
+        } else if (allowed?.status === "pending" && await dispatchReview({
+          appId: env.GITHUB_APP_ID ?? "",
+          installationId, repositoryId, repository: env.ACTIONS_REPOSITORY,
+          privateKey: env.GITHUB_APP_PRIVATE_KEY ?? "",
+        }, body.delivery_id)) {
+          message.ack();
+        } else {
+          message.retry();
+        }
+        continue;
+      }
+      const response = await env.REVIEW_COORDINATOR?.fetch(new Request(
+        "https://coordinator.internal/dispatch",
+        {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({delivery_id: body.delivery_id})},
+      ));
+      // The coordinator returns 204 only after accepting durable responsibility.
+      if (response?.status === 204) message.ack();
+      else message.retry();
+    } catch {
+      message.retry();
+    }
+  }
+}
+
+export default { fetch: fetchWorker, queue: consumeReviewQueue };

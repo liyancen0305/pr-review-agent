@@ -6,7 +6,15 @@ from pathlib import Path, PurePosixPath
 
 from .common import digest
 
-DENIED = {"docs/implementation-prompts.md", "README.md", "AGENT.md", "SAFETY.md"}
+DENIED = {
+    "docs/implementation-prompts.md",
+    "README.md",
+    "AGENT.md",
+    "SAFETY.md",
+    "tools/evaluate.py",
+    "tools/trap_pack.py",
+    "tests/unit/test_offline_evaluation.py",
+}
 DENIED_PREFIX = ("tests/evaluation/", "tests/contracts/", "tests/trap-pack/", "traces/", ".")
 
 
@@ -30,7 +38,10 @@ def allowed_path(path):
 
 
 def git(repo, *args):
-    return subprocess.check_output(["git", "-C", str(repo), *args], stderr=subprocess.DEVNULL)
+    return subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", str(repo), *args],
+        stderr=subprocess.DEVNULL,
+    )
 
 
 def freeze(repo, base, head, title, body, *, repository_id=1, pr=1, linked=()):

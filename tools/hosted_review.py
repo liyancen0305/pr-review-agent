@@ -1,0 +1,107 @@
+"""Run a claimed PR review and return private, authenticated evidence."""
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from review_agent.common import canonical, digest
+from review_agent.investigation import investigate
+from review_agent.light_review import boolean_commitment_facts, route_review
+from review_agent.provider import Adapter, Blocked
+from review_agent.retrieval import Corpus, retrieve
+from review_agent.snapshot import freeze
+
+
+def send(path, packet):
+    body = canonical(packet)
+    signature = hmac.new(
+        os.environ["ACTIONS_COORDINATOR_SECRET"].encode(), body, hashlib.sha256
+    ).hexdigest()
+    request = urllib.request.Request(
+        os.environ["REVIEW_WORKER_URL"].rstrip("/") + "/coordinator/" + path,
+        body,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "PR-Review-Coordinator/1.0",
+            "X-Coordinator-Signature": "sha256=" + signature,
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def review(intake, outbound):
+    repo = Path.cwd()
+    snapshot = freeze(
+        repo,
+        intake["base"],
+        intake["head"],
+        intake["title"],
+        intake["body"],
+        repository_id=intake["repository_id"],
+        pr=intake["pr"],
+    )
+    if "snapshot_id" not in snapshot:
+        return {"status": "partial", "reason": "missing_git_history"}
+    corpus = Corpus(snapshot)
+    result = {
+        "material_snapshot_id": corpus.version,
+        "coverage_gap_count": len(corpus.gaps),
+    }
+    try:
+        adapter = Adapter("live", outbound=outbound)
+    except Blocked:
+        return result | {"status": "partial", "reason": "provider_preflight_missing"}
+    question = intake["body"][:4000] or intake["title"]
+    context = retrieve(corpus, question, lambda texts: adapter.call("embed", {"text": texts}))
+    facts = boolean_commitment_facts(snapshot, corpus, context, repo)
+    light = route_review(snapshot, corpus, context, adapter, verified_facts=facts)
+    result.update({"route": light["action"], "light": light})
+    if light["action"] == "investigate":
+        result["investigation"] = investigate(corpus, light, adapter)
+    return result | {"status": "observed_read_only_review", "provider_attempts": adapter.records}
+
+
+def main():
+    delivery = os.environ["REVIEW_DELIVERY_ID"]
+    run = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,100}", delivery):
+        raise SystemExit("Invalid delivery ID")
+    binding = {"delivery_id": delivery, "run_id": run}
+    try:
+        intake = send("claim", binding)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 409:
+            print("Delivery already claimed or stopped.")
+            return
+        raise SystemExit(f"Coordinator claim HTTP {exc.code}") from None
+    outbound = []
+    try:
+        result = review(intake, outbound)
+    except Exception as exc:
+        result = {"status": "partial", "reason": type(exc).__name__}
+    receipt = {
+        "execution_profile": "hosted_read_only_pr_review",
+        "snapshot_id": intake["snapshot_id"],
+        "result": result,
+        "outbound_manifest": outbound,
+    }
+    packet = binding | {"receipt": receipt}
+    try:
+        accepted = send("receipt", packet)
+    except urllib.error.HTTPError as exc:
+        raise SystemExit(f"Coordinator receipt HTTP {exc.code}") from None
+    if accepted.get("receipt_digest") != digest(packet):
+        raise SystemExit("Worker returned a different receipt digest")
+    print(f"Private receipt accepted ({result['status']}).")
+    return 0 if result["status"] == "observed_read_only_review" else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

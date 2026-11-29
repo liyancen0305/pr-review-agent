@@ -1,11 +1,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {webcrypto} from "node:crypto";
+import {generateKeyPairSync, webcrypto} from "node:crypto";
 import {execFileSync} from "node:child_process";
-import {mkdtempSync, readFileSync, rmSync} from "node:fs";
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {fetchWorker, intake, signature, type Env, type Statement} from "../../src/worker.ts";
+import {consumeReviewQueue, fetchWorker, intake, signature, type Env, type Statement} from "../../src/worker.ts";
 Object.defineProperty(globalThis, "crypto", {value: webcrypto});
 
 class SQLiteStatement implements Statement {
@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -146,9 +146,23 @@ test("only the operator can advance Stop and Resume epochs", async () => {
 test("queue wakeup carries only a durable delivery ID and can be retried", async () => {
   const dir = mkdtempSync(join(tmpdir(), "queue-"));
   try {
+    const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], {encoding: "utf8"}).trim();
+    git("init", "--quiet");
+    git("config", "user.email", "fixture@example.invalid");
+    git("config", "user.name", "Fixture");
+    const path = join(dir, "budget.py");
+    writeFileSync(path, "LIMIT = 0\n");
+    git("add", "budget.py");
+    git("commit", "-qm", "base");
+    const body = fixture();
+    body.pull_request.base.sha = git("rev-parse", "HEAD");
+    writeFileSync(path, "LIMIT = 12\n");
+    git("commit", "-qam", "head");
+    body.pull_request.head.sha = git("rev-parse", "HEAD");
+    writeFileSync(path, "LIMIT = 999\n");
     const DB = new SQLite(join(dir, "state.sqlite"));
     let fail = true;
-    const messages: unknown[] = [];
+    const messages: {delivery_id: string}[] = [];
     const env = {DB, GITHUB_WEBHOOK_SECRET: "local-test-only", INSTALLATION_REPOSITORIES: '{"10":[20]}',
       REVIEW_QUEUE: {async send(message: {delivery_id: string}) {
         const row = await DB.prepare("SELECT status FROM outbox WHERE delivery_id=?")
@@ -157,9 +171,123 @@ test("queue wakeup carries only a durable delivery ID and can be retried", async
         if (fail) throw new Error("controlled queue failure");
         messages.push(message);
       }}};
-    assert.equal((await send(env, fixture(), "queued")).status, 503);
+    assert.equal((await send(env, body, "queued")).status, 503);
     fail = false;
-    assert.equal((await send(env, fixture(), "queued")).status, 200);
+    const retry = await send(env, body, "queued");
+    assert.equal(retry.status, 200);
+    const {snapshot_id} = await retry.json() as {snapshot_id: string};
     assert.deepEqual(messages, [{delivery_id: "queued"}]);
+    const coordinate = (...commands: string[]) => JSON.parse(execFileSync("python3", ["-c", [
+      "import json, sys",
+      "from review_agent.state import State",
+      "state = State(sys.argv[1])",
+      ...commands,
+    ].join("\n"), DB.path, messages[0].delivery_id, dir], {
+      encoding: "utf8", env: {...process.env, PYTHONPATH: "src"},
+    }));
+    const consume = () => coordinate("print(json.dumps(state.consume_outbox(sys.argv[2])))");
+    const version = consume();
+    assert.equal(version.snapshot_id, snapshot_id);
+    assert.equal(version.pr_key, "20/1");
+    assert.equal(consume().version_id, version.version_id);
+    assert.deepEqual(await DB.prepare("SELECT status, attempts FROM outbox").first(),
+      {status: "consumed", attempts: 1});
+    const material = coordinate(
+      'lease = state.claim("20/1", "local")',
+      'print(json.dumps(state.freeze_claimed_snapshot(lease, {20: sys.argv[3]})))',
+    );
+    assert.equal(material.head, body.pull_request.head.sha);
+    assert.equal(material.body, body.pull_request.body);
+    assert.equal(material.sources["budget.py"].text, "LIMIT = 12\n");
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test("queue consumer retries until the bound coordinator durably accepts delivery", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "queue-consumer-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    const env: Env = {DB, GITHUB_WEBHOOK_SECRET: "local-test-only", INSTALLATION_REPOSITORIES: '{"10":[20]}'};
+    const outcomes: string[] = [];
+    const message = {body: {delivery_id: "queued", url: "https://untrusted.invalid"},
+      ack: () => outcomes.push("ack"), retry: () => outcomes.push("retry")};
+    await consumeReviewQueue({messages: [message]}, env);
+    let status = 503;
+    const received: unknown[] = [];
+    env.REVIEW_COORDINATOR = {async fetch(request) {
+      assert.equal(request.url, "https://coordinator.internal/dispatch");
+      received.push(await request.json());
+      return new Response(null, {status});
+    }};
+    await consumeReviewQueue({messages: [message]}, env);
+    status = 204;
+    await consumeReviewQueue({messages: [message]}, env);
+    await consumeReviewQueue({messages: [{...message, body: {delivery_id: "../invalid"}}]}, env);
+    assert.deepEqual(outcomes, ["retry", "retry", "ack", "ack"]);
+    assert.deepEqual(received, [{delivery_id: "queued"}, {delivery_id: "queued"}]);
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test("GitHub dispatch uses the durable outbox and sends only the delivery ID", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "github-dispatch-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    const {privateKey} = generateKeyPairSync("rsa", {modulusLength: 2048,
+      privateKeyEncoding: {type: "pkcs8", format: "pem"},
+      publicKeyEncoding: {type: "spki", format: "pem"}});
+    const env: Env = {DB, GITHUB_WEBHOOK_SECRET: "local-test-only", INSTALLATION_REPOSITORIES: '{"10":[20]}',
+      GITHUB_APP_ID: "30", GITHUB_APP_PRIVATE_KEY: privateKey, ACTIONS_REPOSITORY: "owner/repo",
+      ACTIONS_REPOSITORY_ID: "20", ACTIONS_INSTALLATION_ID: "10"};
+    assert.equal((await send(env, fixture(), "queued")).status, 202);
+    const transport = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+      if (url.endsWith("/access_tokens")) {
+        assert.deepEqual(JSON.parse(String(init.body)), {repository_ids: [20], permissions: {contents: "write"}});
+        return Response.json({token: "test-ephemeral"}, {status: 201});
+      }
+      if (url.endsWith("/dispatches")) {
+        assert.equal(url, "https://api.github.com/repos/owner/repo/dispatches");
+        assert.deepEqual(JSON.parse(String(init.body)), {
+          event_type: "pr-review-delivery", client_payload: {delivery_id: "queued"},
+        });
+      } else {
+        assert.equal(url, "https://api.github.com/installation/token");
+        assert.equal(init.method, "DELETE");
+      }
+      return new Response(null, {status: 204});
+    });
+    const outcomes: string[] = [];
+    const message = {body: {delivery_id: "queued", untrusted: "ignored"},
+      ack: () => outcomes.push("ack"), retry: () => outcomes.push("retry")};
+    await consumeReviewQueue({messages: [{...message, body: {delivery_id: "missing"}}, message]}, env);
+    assert.deepEqual(outcomes, ["retry", "ack"]);
+    assert.equal(transport.mock.callCount(), 3);
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test("hosted coordinator claims once and stores a snapshot-bound signed receipt privately", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hosted-coordinator-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    const env: Env = {DB, GITHUB_WEBHOOK_SECRET: "fixture-hook", INSTALLATION_REPOSITORIES: '{"10":[20]}',
+      ACTIONS_COORDINATOR_SECRET: "fixture-coordinator", ACTIONS_INSTALLATION_ID: "10",
+      ACTIONS_REPOSITORY_ID: "20"};
+    const queued = await send(env, fixture());
+    const {snapshot_id} = await queued.json() as {snapshot_id: string};
+    const binding = {delivery_id: "delivery-1", run_id: "123-1"};
+    const call = async (path: string, packet: object, valid = true) => {
+      const body = new TextEncoder().encode(JSON.stringify(packet));
+      return fetchWorker(new Request("https://local/coordinator/" + path, {method: "POST", body,
+        headers: {"x-coordinator-signature": await signature(valid ? "fixture-coordinator" : "wrong", body)}}), env);
+    };
+    assert.equal((await call("claim", binding, false)).status, 401);
+    const claim = await call("claim", binding);
+    assert.equal(claim.status, 200);
+    assert.equal((await claim.json() as {snapshot_id: string}).snapshot_id, snapshot_id);
+    assert.equal((await call("claim", {...binding, run_id: "124-1"})).status, 409);
+    assert.equal((await call("receipt", {...binding, receipt: {snapshot_id: "foreign"}})).status, 409);
+    const receipt = {...binding, receipt: {snapshot_id, result: {status: "partial"}, outbound_manifest: []}};
+    assert.equal((await call("receipt", receipt)).status, 200);
+    assert.equal((await call("receipt", receipt)).status, 200);
+    assert.equal((await call("receipt", {...binding, receipt: {snapshot_id}})).status, 409);
+    assert.equal((await fetchWorker(new Request("https://local/runs/" + snapshot_id), env)).status, 404);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

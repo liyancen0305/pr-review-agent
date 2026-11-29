@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .common import canonical, digest
+from .snapshot import freeze
 
 TERMINAL = {"DONE", "PARTIAL", "ERROR", "STOPPED", "ARCHIVE"}
 TRANSITIONS = {
@@ -52,6 +53,7 @@ class State:
         self.db.executescript((root / "migrations/0002.sql").read_text())
         self.db.executescript((root / "migrations/0003.sql").read_text())
         self.db.executescript((root / "migrations/0004.sql").read_text())
+        self.db.executescript((root / "migrations/0005.sql").read_text())
 
     @contextmanager
     def transaction(self):
@@ -99,6 +101,11 @@ class State:
                 ).fetchone()
                 if not wakeup or wakeup["status"] not in {"pending", "consumed"}:
                     raise Denied("outbox entry was revoked or missing")
+                self.db.execute(
+                    "UPDATE outbox SET status='consumed',attempts=attempts+1 "
+                    "WHERE delivery_id=? AND status='pending'",
+                    (delivery,),
+                )
             if self.db.execute("SELECT stopped FROM control").fetchone()[0]:
                 raise Denied("coordinator stopped")
             existing = self.db.execute(
@@ -228,6 +235,45 @@ class State:
         ):
             raise Denied("stale lease, stopped run or expired epoch")
         return current
+
+    def freeze_claimed_snapshot(self, lease, repositories):
+        """Bind local Git evidence to the immutable intake record for this run."""
+        current = self.fenced(lease)
+        intake = self.db.execute(
+            "SELECT s.* FROM snapshots s JOIN deliveries d ON d.snapshot_id=s.snapshot_id "
+            "WHERE d.delivery_id=? AND s.snapshot_id=? "
+            "AND s.repository_id=d.repository_id AND s.pr=d.pr",
+            (current["delivery_id"], current["snapshot_id"]),
+        ).fetchone()
+        if not intake or current["state"] != "SNAPSHOT":
+            raise Denied("claimed version has no bound intake snapshot")
+        repo = repositories.get(intake["repository_id"])
+        if repo is None:
+            raise Denied("no trusted checkout for intake repository")
+        material = freeze(
+            repo,
+            intake["base"],
+            intake["head"],
+            intake["title"],
+            intake["body"],
+            repository_id=intake["repository_id"],
+            pr=intake["pr"],
+        )
+        with self.transaction():
+            current = self.fenced(lease)
+            if current["state"] != "SNAPSHOT":
+                raise Denied("run left the snapshot stage")
+            self.event(
+                "snapshot_materialized",
+                {
+                    "intake_snapshot_id": current["snapshot_id"],
+                    "material_snapshot_id": material.get("snapshot_id"),
+                    "coverage_gap_count": len(material["coverage_gaps"]),
+                },
+                current["version_id"],
+                current["run_id"],
+            )
+        return material
 
     def transition(self, lease, target, reason, snapshot_id):
         with self.transaction():
@@ -444,7 +490,7 @@ class State:
     def consume_outbox(self, delivery_id):
         """Queue messages carry only an ID; all authority comes from durable intake.
 
-        A crash after enqueue but before marking consumed is safe to redrive.
+        Recording the version and consuming its outbox entry are atomic.
         A missing predecessor stays pending instead of inventing commit order.
         """
         row = self.db.execute(
@@ -464,25 +510,18 @@ class State:
             if not parent:
                 raise Denied("unreconstructed predecessor; durable outbox remains pending")
             predecessor = parent[0]
-        version = self.enqueue(
+        return self.enqueue(
             f"{row['repository_id']}/{row['pr']}",
             delivery_id,
             row["snapshot_id"],
             predecessor=predecessor,
             from_outbox=True,
         )
-        with self.transaction():
-            self.db.execute(
-                "UPDATE outbox SET status='consumed',attempts=attempts+1 "
-                "WHERE delivery_id=? AND status='pending'",
-                (delivery_id,),
-            )
-        return version
 
     def redrive(self):
         results = []
         for row in self.db.execute(
-            "SELECT delivery_id FROM outbox WHERE status='pending'"
+            "SELECT delivery_id FROM outbox WHERE status='pending' ORDER BY rowid"
         ).fetchall():
             try:
                 results.append(self.consume_outbox(row[0]))
