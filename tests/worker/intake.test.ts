@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -315,6 +315,14 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal((await call("source", {...source, delivery_id: "ci-review", kind: "ci_log"})).status, 202);
     assert.equal((await call("source", {...source, delivery_id: "doc-review", kind: "exe"})).status, 400);
     assert.equal((await call("source", {...source, delivery_id: "doc-review", kind: "eml"})).status, 202);
+    assert.equal((await call("claim", {delivery_id: "doc-review", run_id: "126-1"})).status, 409);
+    DB.execute([DB.prepare("UPDATE hosted_reviews SET lease_until=0 WHERE delivery_id='source-review'")]);
+    assert.equal((await call("claim", {delivery_id: "source-review", run_id: "128-1"})).status, 200);
+    assert.equal((await call("receipt", {delivery_id: "source-review", run_id: "125-1", receipt: {snapshot_id}})).status, 409);
+    assert.equal((await call("receipt", {delivery_id: "source-review", run_id: "128-1", receipt: {snapshot_id}})).status, 200);
+    assert.deepEqual(await DB.prepare("SELECT run_id FROM hosted_expired_attempts").first(), {run_id: "125-1"});
+    assert.equal((await call("claim", {delivery_id: "ci-review", run_id: "129-1"})).status, 200);
+    assert.equal((await call("receipt", {delivery_id: "ci-review", run_id: "129-1", receipt: {snapshot_id}})).status, 200);
     const document = await call("claim", {delivery_id: "doc-review", run_id: "126-1"});
     const doc = await document.json() as {snapshot_id: string, imported_source: {kind: string, content: string}};
     assert.deepEqual([document.status, doc.snapshot_id, doc.imported_source.kind, doc.imported_source.content],

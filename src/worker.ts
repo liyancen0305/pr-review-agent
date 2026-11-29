@@ -27,6 +27,9 @@ export interface Env {
   ACTIONS_COORDINATOR_SECRET?: string;
 }
 type ReviewQueueMessage = {body: unknown; ack(): void; retry(): void};
+const FIFO_READY = "NOT EXISTS(SELECT 1 FROM outbox older JOIN deliveries prior " +
+  "ON prior.delivery_id=older.delivery_id WHERE older.rowid<o.rowid AND older.status='pending' " +
+  "AND prior.repository_id=d.repository_id AND prior.pr=d.pr)";
 const encoder = new TextEncoder();
 const json = (body: unknown, status = 200) => Response.json(body, {status});
 const object = (value: unknown): value is Record<string, any> =>
@@ -307,11 +310,14 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
   }
   if (pathname.endsWith("/claim")) {
     const claim = await env.DB.prepare(
-      "INSERT INTO hosted_reviews(delivery_id,run_id,stop_epoch) " +
-      "SELECT d.delivery_id,?,c.stop_epoch FROM deliveries d JOIN outbox o USING(delivery_id) " +
+      "INSERT INTO hosted_reviews(delivery_id,run_id,stop_epoch,lease_until) " +
+      "SELECT d.delivery_id,?,c.stop_epoch,unixepoch()+600 FROM deliveries d JOIN outbox o USING(delivery_id) " +
       "JOIN control c ON c.singleton=1 WHERE d.delivery_id=? AND d.installation_id=? " +
       "AND d.repository_id=? AND o.status='pending' AND c.stopped=0 " +
-      "ON CONFLICT(delivery_id) DO NOTHING RETURNING run_id",
+      "AND " + FIFO_READY + " " +
+      "ON CONFLICT(delivery_id) DO UPDATE SET run_id=excluded.run_id,stop_epoch=excluded.stop_epoch," +
+      "lease_until=excluded.lease_until WHERE hosted_reviews.receipt IS NULL " +
+      "AND coalesce(hosted_reviews.lease_until,0)<=unixepoch() RETURNING run_id",
     ).bind(run, delivery, installation, repository).first<{run_id: string}>();
     if (!claim) return json({error: "delivery not claimable"}, 409);
     const snapshot = await env.DB.prepare(
@@ -333,10 +339,27 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
   const updated = await env.DB.prepare(
     "UPDATE hosted_reviews SET receipt=?,receipt_digest=?,receipt_signature=?,receipt_url=? WHERE delivery_id=? AND run_id=? " +
     "AND (receipt_digest IS NULL OR receipt_digest=?) " +
+    "AND (receipt_digest IS NOT NULL OR lease_until>unixepoch()) " +
     "AND stop_epoch=(SELECT stop_epoch FROM control WHERE singleton=1 AND stopped=0) " +
     "AND EXISTS(SELECT 1 FROM deliveries WHERE delivery_id=? AND snapshot_id=?) RETURNING receipt_digest",
   ).bind(receipt, digest, receiptSignature, request.url, delivery, run, digest, delivery, data.receipt.snapshot_id).first();
-  return updated ? json(updated) : json({error: "receipt not accepted"}, 409);
+  if (!updated) return json({error: "receipt not accepted"}, 409);
+  if (env.REVIEW_QUEUE) {
+    try {
+      const next = await env.DB.prepare(
+        "SELECT d.delivery_id FROM deliveries finished JOIN deliveries d " +
+        "ON d.repository_id=finished.repository_id AND d.pr=finished.pr " +
+        "JOIN outbox o ON o.delivery_id=d.delivery_id JOIN control c ON c.singleton=1 " +
+        "WHERE finished.delivery_id=? AND o.status='pending' AND c.stopped=0 " +
+        "AND " + FIFO_READY + " ORDER BY o.rowid LIMIT 1",
+      ).bind(delivery).first<{delivery_id: string}>();
+      if (next) await env.REVIEW_QUEUE.send({delivery_id: next.delivery_id});
+    } catch {
+      // The selected delivery remains in the durable outbox.
+      console.warn("Review receipt stored; next queue wakeup pending");
+    }
+  }
+  return json(updated);
 }
 
 async function importHostedSource(env: Env, data: Record<string, unknown>, installation: number, repository: number) {
@@ -402,13 +425,15 @@ export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}
         const installationId = Number(env.ACTIONS_INSTALLATION_ID);
         const repositoryId = Number(env.ACTIONS_REPOSITORY_ID);
         const allowed = await env.DB.prepare(
-          "SELECT o.status FROM outbox o JOIN deliveries d ON d.delivery_id=o.delivery_id " +
+          "SELECT o.status," + FIFO_READY + " AS ready,coalesce(h.lease_until,0)>unixepoch() AS active " +
+          "FROM outbox o JOIN deliveries d ON d.delivery_id=o.delivery_id " +
+          "LEFT JOIN hosted_reviews h ON h.delivery_id=d.delivery_id " +
           "JOIN control c ON c.singleton=1 WHERE o.delivery_id=? " +
           "AND d.installation_id=? AND d.repository_id=? AND c.stopped=0",
-        ).bind(body.delivery_id, installationId, repositoryId).first<{status: string}>();
-        if (allowed?.status === "consumed" || allowed?.status === "revoked") {
+        ).bind(body.delivery_id, installationId, repositoryId).first<{status: string, ready: number, active: number}>();
+        if (allowed?.status === "consumed" || allowed?.status === "revoked" || allowed?.active === 1) {
           message.ack();
-        } else if (allowed?.status === "pending" && await dispatchReview({
+        } else if (allowed?.status === "pending" && allowed.ready === 1 && await dispatchReview({
           appId: env.GITHUB_APP_ID ?? "",
           installationId, repositoryId, repository: env.ACTIONS_REPOSITORY,
           privateKey: env.GITHUB_APP_PRIVATE_KEY ?? "",
@@ -444,4 +469,17 @@ export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}
   }
 }
 
-export default { fetch: fetchWorker, queue: consumeReviewQueue };
+export async function redriveHostedQueue(env: Env) {
+  if (!env.REVIEW_QUEUE || !env.ACTIONS_REPOSITORY) return;
+  const next = await env.DB.prepare(
+    "SELECT d.delivery_id FROM outbox o JOIN deliveries d USING(delivery_id) " +
+    "LEFT JOIN hosted_reviews h USING(delivery_id) JOIN control c ON c.singleton=1 " +
+    "WHERE o.status='pending' AND c.stopped=0 AND d.installation_id=? AND d.repository_id=? " +
+    "AND coalesce(h.lease_until,0)<=unixepoch() AND " + FIFO_READY + " ORDER BY o.rowid LIMIT 1",
+  ).bind(Number(env.ACTIONS_INSTALLATION_ID), Number(env.ACTIONS_REPOSITORY_ID))
+    .first<{delivery_id: string}>();
+  if (next) await env.REVIEW_QUEUE.send({delivery_id: next.delivery_id});
+}
+
+export default { fetch: fetchWorker, queue: consumeReviewQueue,
+  scheduled: (_event: unknown, env: Env) => redriveHostedQueue(env) };
