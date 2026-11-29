@@ -186,7 +186,18 @@ class Adapter:
                     response = envelope["result"]
                     record["provider_usage"] = response.get("usage")
                     if role != "embed":
-                        response = json.loads(response["response"])
+                        if "response" in response:
+                            content = response["response"]
+                        else:
+                            choices = response["choices"]
+                            if not isinstance(choices, list) or len(choices) != 1:
+                                raise ValueError("expected one provider choice")
+                            content = choices[0]["message"]["content"]
+                        if isinstance(content, str):
+                            fenced = re.fullmatch(r"\s*```json\s*\n([\s\S]+)\n```\s*", content)
+                            if fenced:
+                                content = fenced[1]
+                        response = json.loads(content)
                 result = validate(role, response, len(payload.get("text", [None])))
                 if validator is not None:
                     validator(result)

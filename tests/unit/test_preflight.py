@@ -42,6 +42,39 @@ def test_retry_is_bounded():
     assert len({r["request_id"] for r in adapter.records}) == 2
 
 
+@pytest.mark.parametrize("fenced", [False, True])
+def test_live_granite_chat_completion_shape(monkeypatch, fenced):
+    proposal = {"action": "investigate", "evidence_ids": [], "question": "q"}
+    adapter = Adapter("dev")
+    adapter.mode = "live"
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a" * 32)
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "fixture-only")
+
+    class Response:
+        headers = {"cf-ray": "fixture"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self, _):
+            content = json.dumps(proposal)
+            if fenced:
+                content = "```json\n" + content + "\n```"
+            return json.dumps(
+                {
+                    "success": True,
+                    "result": {"choices": [{"message": {"content": content}}]},
+                }
+            ).encode()
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_args, **_kwargs: Response())
+    assert adapter.call("light", {"messages": []}) == proposal
+    assert adapter.records[0]["status"] == "success"
+
+
 def test_missing_configuration(monkeypatch):
     for key in (
         "CLOUDFLARE_ACCOUNT_ID",
