@@ -37,12 +37,12 @@
   "video": {
     "release_asset": "https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final-track5.mp4",
     "duration_seconds": 119,
-    "size_bytes": 5262222,
-    "sha256": "a1ee42043ad1b306d8c2186bf750d04b61cfa4e78c48cd787b5127cf65566142",
+    "size_bytes": 7103483,
+    "sha256": "b1bed526dce9ffe74d8c155d285c1ca247c4a37f5036a56569fd26c9ee21a7e0",
     "width": 1920,
     "height": 1080,
     "codec": "h264",
-    "original_instrumental": true,
+    "music": "\"Dinner Jazz Sunny Cafe\" by alex-morgan (Pixabay Content License)",
     "anonymous_download_verified": true
   }
 }
