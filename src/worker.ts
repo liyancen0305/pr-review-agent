@@ -284,11 +284,11 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
   const receipt = new TextDecoder().decode(bytes);
   const digest = await hash(bytes);
   const updated = await env.DB.prepare(
-    "UPDATE hosted_reviews SET receipt=?,receipt_digest=?,receipt_signature=? WHERE delivery_id=? AND run_id=? " +
+    "UPDATE hosted_reviews SET receipt=?,receipt_digest=?,receipt_signature=?,receipt_url=? WHERE delivery_id=? AND run_id=? " +
     "AND (receipt_digest IS NULL OR receipt_digest=?) " +
     "AND stop_epoch=(SELECT stop_epoch FROM control WHERE singleton=1 AND stopped=0) " +
     "AND EXISTS(SELECT 1 FROM deliveries WHERE delivery_id=? AND snapshot_id=?) RETURNING receipt_digest",
-  ).bind(receipt, digest, receiptSignature, delivery, run, digest, delivery, data.receipt.snapshot_id).first();
+  ).bind(receipt, digest, receiptSignature, request.url, delivery, run, digest, delivery, data.receipt.snapshot_id).first();
   return updated ? json(updated) : json({error: "receipt not accepted"}, 409);
 }
 
@@ -355,7 +355,17 @@ export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}
           appId: env.GITHUB_APP_ID ?? "",
           installationId, repositoryId, repository: env.ACTIONS_REPOSITORY,
           privateKey: env.GITHUB_APP_PRIVATE_KEY ?? "",
-        }, body.delivery_id)) {
+        }, body.delivery_id, async (url, init) => {
+          const ref = "github-" + crypto.randomUUID();
+          await env.DB.prepare(
+            "INSERT INTO hosted_dispatch_egress(ref,delivery_id,url,method,body) VALUES(?,?,?,?,?) RETURNING ref",
+          ).bind(ref, body.delivery_id, url, init.method, init.body ?? null).first();
+          const response = await fetch(url, init);
+          await env.DB.prepare(
+            "UPDATE hosted_dispatch_egress SET status=? WHERE ref=? RETURNING ref",
+          ).bind(response.status, ref).first();
+          return response;
+        })) {
           message.ack();
         } else {
           message.retry();

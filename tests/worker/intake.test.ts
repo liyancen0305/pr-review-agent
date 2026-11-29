@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -239,6 +239,10 @@ test("GitHub dispatch uses the durable outbox and sends only the delivery ID", a
       ACTIONS_REPOSITORY_ID: "20", ACTIONS_INSTALLATION_ID: "10"};
     assert.equal((await send(env, fixture(), "queued")).status, 202);
     const transport = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+      const captured = await DB.prepare(
+        "SELECT body,status FROM hosted_dispatch_egress WHERE url=? AND method=?",
+      ).bind(url, init.method).first();
+      assert.deepEqual(captured, {body: init.body ?? null, status: null});
       if (url.endsWith("/access_tokens")) {
         assert.deepEqual(JSON.parse(String(init.body)), {repository_ids: [20], permissions: {contents: "write"}});
         return Response.json({token: "test-ephemeral"}, {status: 201});
@@ -260,6 +264,9 @@ test("GitHub dispatch uses the durable outbox and sends only the delivery ID", a
     await consumeReviewQueue({messages: [{...message, body: {delivery_id: "missing"}}, message]}, env);
     assert.deepEqual(outcomes, ["retry", "ack"]);
     assert.equal(transport.mock.callCount(), 3);
+    const captured = DB.execute([DB.prepare("SELECT method,body,status FROM hosted_dispatch_egress ORDER BY rowid")])[0];
+    assert.deepEqual(captured.map((entry: {status: number}) => entry.status), [201, 204, 204]);
+    assert.ok(!JSON.stringify(captured).includes("test-ephemeral"));
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
 

@@ -12,7 +12,10 @@ function base64url(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-export async function dispatchReview(config: GitHubDispatchConfig, delivery: string) {
+export async function dispatchReview(
+  config: GitHubDispatchConfig, delivery: string,
+  send: (url: string, init: RequestInit) => Promise<Response>,
+) {
   if (!/^\d+$/.test(config.appId) || !Number.isSafeInteger(config.installationId) ||
       config.installationId <= 0 || !Number.isSafeInteger(config.repositoryId) ||
       config.repositoryId <= 0 || !/^[\w.-]+\/[\w.-]+$/.test(config.repository)) return false;
@@ -36,7 +39,7 @@ export async function dispatchReview(config: GitHubDispatchConfig, delivery: str
     "Content-Type": "application/json",
     "User-Agent": "pr-review-agent",
   };
-  const tokenResponse = await fetch(
+  const tokenResponse = await send(
     `https://api.github.com/app/installations/${config.installationId}/access_tokens`,
     {
       method: "POST", redirect: "manual",
@@ -52,7 +55,7 @@ export async function dispatchReview(config: GitHubDispatchConfig, delivery: str
   if (typeof token !== "string" || !token) return false;
   const authorization = {...headers, Authorization: `Bearer ${token}`};
   try {
-    const response = await fetch(`https://api.github.com/repos/${config.repository}/dispatches`, {
+    const response = await send(`https://api.github.com/repos/${config.repository}/dispatches`, {
       method: "POST", redirect: "manual", headers: authorization,
       body: JSON.stringify({
         event_type: "pr-review-delivery",
@@ -62,7 +65,7 @@ export async function dispatchReview(config: GitHubDispatchConfig, delivery: str
     if (response.status !== 204) console.warn("GitHub dispatch status", response.status);
     return response.status === 204;
   } finally {
-    await fetch("https://api.github.com/installation/token", {
+    await send("https://api.github.com/installation/token", {
       method: "DELETE", redirect: "manual", headers: authorization,
     }).catch(() => undefined);
   }

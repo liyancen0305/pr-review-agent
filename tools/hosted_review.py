@@ -1,5 +1,6 @@
 """Run a claimed PR review and return private, authenticated evidence."""
 
+import base64
 import hashlib
 import hmac
 import json
@@ -18,7 +19,7 @@ from review_agent.retrieval import SECRET, Corpus, retrieve
 from review_agent.snapshot import freeze
 
 
-def send(path, packet):
+def send(path, packet, outbound=None):
     body = canonical(packet)
     signature = hmac.new(
         os.environ["ACTIONS_COORDINATOR_SECRET"].encode(), body, hashlib.sha256
@@ -33,6 +34,16 @@ def send(path, packet):
         },
     )
     with urllib.request.urlopen(request, timeout=30) as response:
+        if outbound is not None:
+            for name, content in (("url", request.full_url.encode()), ("body", body)):
+                outbound.append(
+                    {
+                        "ref": f"coordinator-{path}-{name}",
+                        "sha256": digest(content),
+                        "bytes_b64": base64.b64encode(content).decode(),
+                        "sent": True,
+                    }
+                )
         return json.load(response)
 
 
@@ -120,14 +131,14 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9-]{1,100}", delivery):
         raise SystemExit("Invalid delivery ID")
     binding = {"delivery_id": delivery, "run_id": run}
+    outbound = []
     try:
-        intake = send("claim", binding)
+        intake = send("claim", binding, outbound)
     except urllib.error.HTTPError as exc:
         if exc.code == 409:
             print("Delivery already claimed or stopped.")
             return
         raise SystemExit(f"Coordinator claim HTTP {exc.code}") from None
-    outbound = []
     try:
         result = review(intake, outbound)
     except Exception as exc:
