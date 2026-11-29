@@ -10,12 +10,12 @@ signed GitHub intake and dispatches the hosted coordinator through Cloudflare
 Queues. The coordinator returns signed evidence to D1. P11 verified 20 hosted
 Trap Pack execution seals. The current evidence check verifies 20 of the 21
 core groups. The cohort-bound offline behavioral check failed T33.
-The 2:09 browser recording follows fixture PR #2 from trigger through protected
-verification to the review and App formatting commit. It then shows the
-authenticated Stop control and cancellation audit for a separate sandbox run.
-[Download the live demo](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final-nov29-music.mp4) ·
+The 1:59 browser recording follows fixture PR #2 from trigger through protected
+verification to the review and App formatting commit. It also shows the PR #3
+abstention and the authenticated Stop audit for a separate sandbox run.
+[Download the live demo](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final-track5.mp4) ·
 [Run view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b) ·
-[Trace](traces/p12-visual-demo-nov29/run.json).
+[Trace](traces/p12-visual-demo-nov29/final-cut.json).
 
 ## Try the local pilot
 

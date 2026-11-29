@@ -1,0 +1,48 @@
+{
+  "source_trace": "run.json",
+  "fixture_pr": 2,
+  "reviewed_head": "5ddd56ec5b93a22e4ad3202db8c847365379158d",
+  "hosted_run": "46298106681-1",
+  "protected_verification_run": "46298138415",
+  "writer_run": "46298171450",
+  "stop_run": "46298236711",
+  "abstention": {
+    "pr": 3,
+    "head": "1bb18f0666755c82058701005ef5023ecbefc3e8",
+    "intake_run": "46295068636-1",
+    "publisher_run": "46296839765-1",
+    "review": "https://github.com/liyancen0305/pr-review-agent/pull/3#pullrequestreview-6104251112"
+  },
+  "edit": {
+    "browser_zoom_percent": 125,
+    "playback_speed": 1,
+    "live_states_seconds": [
+      5,
+      4,
+      7,
+      4,
+      8,
+      7
+    ],
+    "scene_seconds": [
+      4,
+      12,
+      35,
+      25,
+      15,
+      22,
+      6
+    ]
+  },
+  "video": {
+    "release_asset": "https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final-track5.mp4",
+    "duration_seconds": 119,
+    "size_bytes": 5262222,
+    "sha256": "a1ee42043ad1b306d8c2186bf750d04b61cfa4e78c48cd787b5127cf65566142",
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "original_instrumental": true,
+    "anonymous_download_verified": true
+  }
+}
