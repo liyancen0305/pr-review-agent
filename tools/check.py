@@ -14,6 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OBSERVATIONS = []
 
 
+class StageBlocked(RuntimeError):
+    pass
+
+
 def run(command):
     start = time.monotonic()
     result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
@@ -154,7 +158,19 @@ def main():
         else:
             raise SystemExit("BLOCKED: this case's complete stage implementation is pending")
         return
-    if args.stage not in {"P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10"}:
+    if args.stage not in {
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+    }:
         raise SystemExit(
             "BLOCKED: required stage checks not implemented; zero-item success forbidden"
         )
@@ -168,10 +184,10 @@ def main():
     run([sys.executable, "-m", "pytest", "-q", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "check", "src", "tools", "tests/unit"])
     run([str(ROOT / ".venv/bin/ruff"), "format", "--check", "src", "tools", "tests/unit"])
-    if args.stage in {"P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10"}:
+    if args.stage in {"P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10", "P11"}:
         run(["node_modules/.bin/tsc"])
         run(["node", "--import", "tsx", "--test", "tests/worker/intake.test.ts"])
-    if args.stage in {"P04", "P05", "P06", "P07", "P08", "P09", "P10"}:
+    if args.stage in {"P04", "P05", "P06", "P07", "P08", "P09", "P10", "P11"}:
         run(
             [
                 sys.executable,
@@ -183,9 +199,16 @@ def main():
 
     if args.stage == "P05":
         run([sys.executable, "tools/p05_fixture/verify_remote.py"])
-    if args.stage in {"P06", "P07", "P08", "P09", "P10"}:
+    if args.stage in {"P06", "P07", "P08", "P09", "P10", "P11"}:
         run(["make", "worker-dry-run"])
         run([sys.executable, "tools/p06_demo.py"])
+    if args.stage == "P11":
+        try:
+            run([sys.executable, "-m", "tools.trap_pack", "--seals"])
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode == 2:
+                raise StageBlocked("official Trap Pack execution seals are incomplete") from None
+            raise
 
 
 if __name__ == "__main__":
@@ -193,6 +216,10 @@ if __name__ == "__main__":
     try:
         main()
         status = "passed"
+    except StageBlocked as exc:
+        status = "blocked"
+        print(f"BLOCKED: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
     except subprocess.CalledProcessError as exc:
         status = (
             "blocked"

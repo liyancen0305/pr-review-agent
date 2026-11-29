@@ -98,3 +98,25 @@ def test_t35_downloads_and_applies_exact_executed_test(tmp_path, status, observe
     changed["artifacts"][0]["patch"] += " "
     with pytest.raises(ValueError, match="attachment|comment"):
         replay_delivery(changed, **context)
+
+
+def test_replay_blocks_marker_without_rewriting_tested_bytes():
+    plan = {
+        "test_id": "test_update.py::test_update",
+        "head_tree": "tree",
+        "target_input": 20,
+        "expected": 20,
+    }
+    tested = TEST_BYTES.replace("from update import update", "# AGW-CANARY-XY00")
+    plan["test_patch_digest"] = digest(tested.encode())
+    comparison = {
+        "status": "verified_test_only",
+        "binding": plan,
+        "observations": {"head": {"exit_class": "pass", "observed": 20}},
+    }
+    result = prepare(deliveries=[attachments_for_plan(plan, comparison, test_patch=tested)])
+    assert result["artifacts"][0]["patch"] == tested
+    with pytest.raises(ValueError, match="outbound marker"):
+        replay_delivery(
+            result, current_version="version", current_head="a" * 40, requirement_digest="req"
+        )

@@ -13,6 +13,8 @@ DENIED = {
     "SAFETY.md",
     "tools/evaluate.py",
     "tools/trap_pack.py",
+    "tools/grade_hosted_pack.py",
+    "tools/hosted_seal.py",
     "tests/unit/test_offline_evaluation.py",
 }
 DENIED_PREFIX = ("tests/evaluation/", "tests/contracts/", "tests/trap-pack/", "traces/", ".")

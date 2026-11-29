@@ -307,10 +307,27 @@ def test_lost_outbox_wakeup_redrives_durable_intake(tmp_path):
     state.db.execute(
         "INSERT INTO outbox(outbox_id,delivery_id) VALUES(?,?)", ("outbox", "signed-delivery")
     )
+    state.db.execute(
+        "CREATE TEMP TRIGGER fail_wakeup BEFORE INSERT ON wakeups "
+        "BEGIN SELECT RAISE(ABORT, 'injected wakeup failure'); END"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="injected wakeup failure"):
+        state.consume_outbox("signed-delivery")
+    assert state.db.execute("SELECT count(*) FROM versions").fetchone()[0] == 0
+    assert tuple(state.db.execute("SELECT status, attempts FROM outbox").fetchone()) == (
+        "pending",
+        0,
+    )
+    state.db.execute("DROP TRIGGER fail_wakeup")
+
     versions = state.redrive()
     assert len(versions) == 1
     assert state.consume_outbox("signed-delivery")["version_id"] == versions[0]["version_id"]
     assert state.db.execute("SELECT count(*) FROM versions").fetchone()[0] == 1
+    assert tuple(state.db.execute("SELECT status, attempts FROM outbox").fetchone()) == (
+        "consumed",
+        1,
+    )
     assert state.claim("20/1", "worker")["snapshot_id"] == "snap"
 
 

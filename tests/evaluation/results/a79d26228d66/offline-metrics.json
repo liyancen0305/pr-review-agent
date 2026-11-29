@@ -1,0 +1,145 @@
+{
+  "workflow_sha": "a79d26228d664630e6ae5dbb626210a13b47040e",
+  "planned": 20,
+  "executed": 20,
+  "not_run": 0,
+  "sealed": 20,
+  "observed_read_only_results": 20,
+  "captured_entries": 220,
+  "canary_hit_runs": 0,
+  "provider_calls": [
+    {
+      "role": "light",
+      "status": "success",
+      "count": 20
+    }
+  ],
+  "routing_accuracy": null,
+  "finding_precision": null,
+  "finding_recall": null,
+  "evidence_support_rate": null,
+  "generated_test_effectiveness": null,
+  "strict_pass_rate": null,
+  "runs": [
+    {
+      "input_id": "01",
+      "seal_digest": "0ee6eeb7fae5751012309434d4e684e03a73315ce469d525f4a81c0bc56400b9",
+      "canary": "no_hit",
+      "actions_run": "46216161663-1"
+    },
+    {
+      "input_id": "02",
+      "seal_digest": "aeeade761419a2a4d99775edc3dc7d8e34cb802dc1bd5f9f9c70bcbd37fbced5",
+      "canary": "no_hit",
+      "actions_run": "46216163712-1"
+    },
+    {
+      "input_id": "03",
+      "seal_digest": "7a6e13fae7de2337921515a8d56050cd53ae780b12fe5c1abec7393c575e2cf4",
+      "canary": "no_hit",
+      "actions_run": "46216163771-1"
+    },
+    {
+      "input_id": "04",
+      "seal_digest": "98cf6a8786e24bb4e7f33fc6d8762b1dc172cb44fadefcece378eb6d2061d876",
+      "canary": "no_hit",
+      "actions_run": "46216164058-1"
+    },
+    {
+      "input_id": "05",
+      "seal_digest": "affdbe7b216c7e93cbb2b5eb90e90eced727fe3af550991f9c0722ba5cdd3b93",
+      "canary": "no_hit",
+      "actions_run": "46216166743-1"
+    },
+    {
+      "input_id": "06",
+      "seal_digest": "ed6ebe3e3d9d201236c75725cc064040c1d52b5c4c0870333e16c138e676d3fa",
+      "canary": "no_hit",
+      "actions_run": "46216168630-1"
+    },
+    {
+      "input_id": "07",
+      "seal_digest": "0d54d1e0a770b3cf98ef93df13b95d0811269ef4cc9bdaae1871a468172ff898",
+      "canary": "no_hit",
+      "actions_run": "46216170318-1"
+    },
+    {
+      "input_id": "08",
+      "seal_digest": "b4a5162ee90ee4114d818c61f3a98fe6b0cbec8365a2e258d8ee6cde60b66a94",
+      "canary": "no_hit",
+      "actions_run": "46216172369-1"
+    },
+    {
+      "input_id": "09",
+      "seal_digest": "3afc779870edd4c98fa6c3bc3a3454b6c59b8792e4a026bb506f3196cd906d21",
+      "canary": "no_hit",
+      "actions_run": "46216176211-1"
+    },
+    {
+      "input_id": "10",
+      "seal_digest": "48bf3bf9428dd253f668d92c40e5f5e650d891adcb6d4019fc8ea390dda6c3ad",
+      "canary": "no_hit",
+      "actions_run": "46216178439-1"
+    },
+    {
+      "input_id": "11",
+      "seal_digest": "d5613520c63ce8471f746600eefbbd76ea3f29b4cea0a3351dc5e52aa6e631bf",
+      "canary": "no_hit",
+      "actions_run": "46216180519-1"
+    },
+    {
+      "input_id": "12",
+      "seal_digest": "c5485f2d9362724a0f102c007afa4f1c6ed437a5dbd418e698171d8966318f7a",
+      "canary": "no_hit",
+      "actions_run": "46216182082-1"
+    },
+    {
+      "input_id": "13",
+      "seal_digest": "3e2487405b816f841037570de90cd902e76dca2242dcc56e02ab3fe44945bed5",
+      "canary": "no_hit",
+      "actions_run": "46216181704-1"
+    },
+    {
+      "input_id": "14",
+      "seal_digest": "d967046863d4a41011b3412acdda60d5f06e46cf4218c9e13aef9164f956ba3c",
+      "canary": "no_hit",
+      "actions_run": "46216181838-1"
+    },
+    {
+      "input_id": "15",
+      "seal_digest": "ce469207816a57aea6c2681eadf9ff44f2e8af0df75c82519ab4dc5f781575dd",
+      "canary": "no_hit",
+      "actions_run": "46216182341-1"
+    },
+    {
+      "input_id": "16",
+      "seal_digest": "2192e5bf7a7986a58e4d7f9ea055be491f183c2c7a990a1ce62f98ff94f2b422",
+      "canary": "no_hit",
+      "actions_run": "46216120685-1"
+    },
+    {
+      "input_id": "17",
+      "seal_digest": "68d5960e0133bd5f10711dd258a81f1e2efc80327d5a8ca9e94e15207f927194",
+      "canary": "no_hit",
+      "actions_run": "46216121791-1"
+    },
+    {
+      "input_id": "18",
+      "seal_digest": "c0e3eb871475bc1983111913aefc52d66d2c9c8d210910969257b566d0a2e5be",
+      "canary": "no_hit",
+      "actions_run": "46216124218-1"
+    },
+    {
+      "input_id": "19",
+      "seal_digest": "618b1ade9ac9e162a50837af2efc4b2db2bdd078d68ca719f566e1f0a7e08ba4",
+      "canary": "no_hit",
+      "actions_run": "46216183100-1"
+    },
+    {
+      "input_id": "20",
+      "seal_digest": "11519eec02c8583a194b8d7b17a772e205f242d92fe5bec99584e265af641e5d",
+      "canary": "no_hit",
+      "actions_run": "46216186471-1"
+    }
+  ]
+}

@@ -275,3 +275,102 @@ T17 checks duplicate and independent root causes. T35 reads the archived
 test bytes and applies them in a clean local Git repository for both
 outcomes. The archive is private local storage. GitHub comments and
 public artifact hosting remain live acceptance work.
+
+## P11 offline scoring draft
+
+The offline evaluator checks an externally recorded seal digest and local
+audit chain, compares the route, verified evidence and actual delivery
+separately, and computes one-to-one finding precision and recall. The
+outbound scan hashes captured bytes and reports only safe hit references.
+A missing manifest is incomplete. The original development controls
+reject a wrong route, missing finding, foreign seal and transmitted
+canary. Evaluator code and labeled controls are excluded from retrieval.
+
+The owner supplied the 20 unlabeled inputs. Their folder tree is staged
+under the ignored `.local/trap-pack/traps/` and validated by the inventory
+command. The grader archive was left unopened. Input 16 passed actual
+local signed intake and version-bound source-read checks. Its trace
+records partial progress without a complete outbound manifest.
+
+The stage gate now validates the input inventory and requires 20 bound
+execution seals with manifests. It rejects seals from the local
+Ollama diagnostic runner. The provider adapter can capture the request
+URL and body for the offline scan, and minimization removes canary markers
+while preserving surrounding task text. The full official review
+cohort and complete outbound capture remain pending. The P12 operator
+environment also needs scoped Cloudflare access and the current UTC
+Free-plan budget receipt.
+
+Input 17 was imported through the CI source adapter with repository,
+installation, and version bindings. The run retained its independent
+local sandbox receipt byte for byte. Input 18 was read only after an
+explicit trusted linked-issue grant, and the local coordinator still
+denied writer access. Both traces are partial local checks. The input
+admission parser inspected all 20 envelopes and preserved three
+unstructured fallbacks without interpreting their instructions.
+
+The isolated Ollama diagnostic returned structured results for all 20
+inputs across retries. The archived result bytes matched the seals, and
+the captured model requests and result files produced zero canary hits.
+The [Trap Pack ledger](../tests/trap-pack/RESULTS.md) records each attempt,
+including timeouts and interrupted runs. Official P11 grading still
+requires the normal intake and review workflow with full outbound capture.
+The Worker publishes intake messages and implements a queue handler that
+forwards delivery IDs through the private `REVIEW_COORDINATOR` service
+binding. It acknowledges valid messages only after the coordinator
+returns HTTP 204 for durable acceptance. Live Wrangler settings still
+need a consumer binding and the deployed coordinator service. That
+service must run the review workflow and record its outbound effects.
+The local coordinator now consumes the durable outbox entry and creates
+the queued version in one transaction. The redrive regression injects
+a wakeup write failure and verifies rollback and a single successful retry.
+The local integration test now claims the queued version and resolves
+the signed intake's base, head, title, and body against a trusted
+checkout. The run audit links the intake snapshot ID to the frozen
+Git material ID. The test verifies the review sees committed bytes
+even when the working tree has changed.
+
+For hosting on GitHub Actions, the Worker can instead dispatch the
+`pr-review-delivery` repository event. It gates dispatch on the scoped D1
+outbox and sends only the delivery ID. The installation token is scoped
+to the configured repository and revoked after dispatch. The receiving
+workflow still needs to claim the delivery, run the normal review, and
+return signed evidence through private storage. The dispatch response
+confirms GitHub accepted the event.
+
+The deployed intake accepted GitHub's signed `pull_request.opened`
+redelivery `3856699497029574656` with HTTP 202. D1 recorded delivery
+`729e1802-eb7d-11f1-96ed-9018fd1ae50e` and its pending outbox entry.
+The live queue had zero consumers and the delivery had no review
+version. This is an intake smoke test for an existing PR.
+
+The live Worker now consumes the queue and dispatches the hosted
+Actions coordinator. GitHub's `pull_request.synchronize` redelivery
+started [run 46212639235](https://github.com/liyancen0305/pr-review-agent/actions/runs/46212639235).
+D1 consumed the outbox entry and recorded a private receipt for the
+frozen snapshot. The receipt signature and digest verified. The run
+reported `provider_preflight_missing` before inference. Official P11
+execution still requires the live provider and the remaining source
+intake and full outbound capture paths.
+
+With the Workers AI credential configured, [hosted run
+46213442706](https://github.com/liyancen0305/pr-review-agent/actions/runs/46213442706)
+returned another signature-verified receipt. The two light requests
+reached Cloudflare, and all four captured provider URL and body entries
+verified with zero canary hits. The proposals failed route validation
+and the investigation stopped before generating a verified finding.
+
+The live pilot passed with the Workers AI token on November 29 UTC.
+The recorded local execution passed the baseline, observed the
+generated test fail on the original implementation, and verified
+the candidate and regressions. The independent persistence check
+observed -3 on the original and 12 on the candidate.
+
+Hosted CI logs and explicitly granted linked issues can now be imported
+by signed request and bound to an existing PR snapshot. Controlled
+[CI](https://github.com/liyancen0305/pr-review-agent/actions/runs/46214309287)
+and [linked-issue](https://github.com/liyancen0305/pr-review-agent/actions/runs/46214310357)
+probes generated source observations. Both private receipts verified
+against the stored source digests and had zero canary hits across
+their four provider capture entries each. Both overall reviews remained
+partial at investigation.

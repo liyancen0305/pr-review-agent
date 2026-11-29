@@ -3,6 +3,7 @@ import subprocess
 import pytest
 
 from review_agent.snapshot import allowed_path, freeze
+from review_agent.state import Denied, State
 
 
 def git(repo, *args):
@@ -41,8 +42,45 @@ def test_complete_frozen_snapshot(repository):
     assert record["body"] == body
     assert not record["coverage_gaps"]
     (repo / "update.py").write_text("uncommitted mutable data")
+    git(repo, "replace", head, base)
     assert freeze(repo, base, head, "two promises", body) == record
     assert "uncommitted" not in record["sources"]["update.py"]["text"]
+
+
+def test_claim_freezes_only_the_bound_intake_snapshot(repository):
+    repo, base = repository
+    (repo / "create.py").write_text("def create(value):\n    return max(0, value)\n")
+    head = commit(repo)
+    state = State(repo / "coordinator.sqlite")
+    state.db.execute(
+        "INSERT INTO snapshots(snapshot_id,repository_id,pr,base,head,"
+        "requirement_digest,title,body) VALUES(?,?,?,?,?,?,?,?)",
+        ("intake", 20, 1, base, head, "worker-digest", "Title", "Original requirement."),
+    )
+    state.db.execute(
+        "INSERT INTO deliveries VALUES(?,?,?,?,?,?,?,?)",
+        ("delivery", 10, 20, 1, "digest", "intake", "time", '{"action":"opened"}'),
+    )
+    state.db.execute(
+        "INSERT INTO outbox(outbox_id,delivery_id) VALUES(?,?)", ("outbox", "delivery")
+    )
+    state.consume_outbox("delivery")
+    lease = state.claim("20/1", "local")
+    (repo / "create.py").write_text("uncommitted content")
+
+    with pytest.raises(Denied, match="trusted checkout"):
+        state.freeze_claimed_snapshot(lease, {})
+    material = state.freeze_claimed_snapshot(lease, {20: repo})
+    assert material == freeze(
+        repo, base, head, "Title", "Original requirement.", repository_id=20, pr=1
+    )
+    events = state.audit()
+    assert events[-1]["kind"] == "snapshot_materialized"
+    assert events[-1]["version_id"] == lease["version_id"]
+    assert material["snapshot_id"] in events[-1]["payload"]
+    state.stop()
+    with pytest.raises(Denied, match="stale lease"):
+        state.freeze_claimed_snapshot(lease, {20: repo})
 
 
 @pytest.mark.parametrize(

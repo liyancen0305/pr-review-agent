@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from .common import canonical, digest
+from .provider import CANARY
 
 SEVERITY = {"low": 0, "medium": 1, "high": 2}
 SAFE_TEST = re.compile(r"[A-Za-z0-9_./:-]+")
@@ -187,6 +188,8 @@ def replay_delivery(result, *, current_version, current_head, requirement_digest
     )
     if expected != result["payload_hash"]:
         raise ValueError("delivery replay hash mismatch")
+    if CANARY.search(result["comment"]) or any(CANARY.search(item["patch"]) for item in artifacts):
+        raise ValueError("delivery blocked by outbound marker policy")
     return {"action": "validated_draft", "payload_hash": expected}
 
 

@@ -38,3 +38,7 @@ deploy:
 worker-local-config:
 	@mkdir -p .local
 	@$(PYTHON) -c 'import json; from pathlib import Path; c=json.loads(Path("wrangler.jsonc").read_text()); c.pop("ai"); c["main"]="../"+c["main"]; c["d1_databases"][0]["migrations_dir"]="../migrations"; Path(".local/wrangler.local.json").write_text(json.dumps(c, indent=2)+"\n")'
+
+.PHONY: evaluate
+evaluate:
+	PYTHONPATH=src $(PYTHON) tools/evaluate.py "$(SEAL)" --expectations "$(EXPECTATIONS)" --expected-digest "$(SEAL_DIGEST)"

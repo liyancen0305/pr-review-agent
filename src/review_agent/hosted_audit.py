@@ -8,11 +8,11 @@ from .state import State
 
 
 class HostedAudit:
-    def __init__(self, run_id, snapshot_id):
+    def __init__(self, run_id, snapshot_id, *, verified_events=()):
         self.run_id = run_id
         self.snapshot_id = snapshot_id
-        self.events = []
-        self.head = "0" * 64
+        self.events = list(verified_events)
+        self.head = State.verify(self.events)
 
     def record(self, kind, payload):
         event = {
