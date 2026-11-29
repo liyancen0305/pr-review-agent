@@ -1,0 +1,187 @@
+{
+  "stop": {
+    "packet": {
+      "action": "finish",
+      "cancelled": true,
+      "container_absent": true,
+      "delivery_id": "729e1802-eb7d-11f1-96ed-9018fd1ae50e",
+      "process_exit": 137,
+      "run_id": "46217698841-1",
+      "start_epoch": 0,
+      "stop_epoch": 1
+    },
+    "receipt_digest": "52c5fe3a3405cf311b0208395efbe70b6d639352f1a6b1f0f925017a9170e1ce",
+    "recorded_at_utc": "2026-11-29T02:51:48Z",
+    "github_run": "46217698841"
+  },
+  "live_retrieval": {
+    "threshold": 0.7,
+    "index_revision": "p07-lines-80-v1",
+    "trace_digest": "2b96a926512d71a22fe071ae00f275979f8279a8bac75ea185da9ae71c163e3d",
+    "queries": {
+      "development": {
+        "fixture_digest": "cb1efc19269603846c73366cedfa6cef95aedf35bce19e1fdf0452763286398f",
+        "planned": 2,
+        "executed": 2,
+        "keyword_hits": 2,
+        "fused_hits": 2,
+        "passages": [
+          {
+            "query_digest": "55b0a05fada0821e95f16df5d878258efe391e01086a587b0652bb8717fffe36",
+            "relevant_evidence_ids": [
+              "059a71e4b54e1a90c4b2455e62077b7779391af22dc86d646491c99f0cd59b8b"
+            ],
+            "selected_evidence_ids": [
+              "059a71e4b54e1a90c4b2455e62077b7779391af22dc86d646491c99f0cd59b8b",
+              "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c"
+            ],
+            "keyword_baseline": [
+              "059a71e4b54e1a90c4b2455e62077b7779391af22dc86d646491c99f0cd59b8b",
+              "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c"
+            ],
+            "metrics": {
+              "relevant_ids": [
+                "059a71e4b54e1a90c4b2455e62077b7779391af22dc86d646491c99f0cd59b8b"
+              ],
+              "keyword_hit_ids": [
+                "059a71e4b54e1a90c4b2455e62077b7779391af22dc86d646491c99f0cd59b8b"
+              ],
+              "fused_hit_ids": [
+                "059a71e4b54e1a90c4b2455e62077b7779391af22dc86d646491c99f0cd59b8b"
+              ],
+              "keyword_recall_at_2": 1.0,
+              "fused_recall_at_2": 1.0
+            }
+          },
+          {
+            "query_digest": "a9d1443a100bc584ead6dc7a0ba7e29d387a6fca0710449a3d741b9c7cb733bb",
+            "relevant_evidence_ids": [
+              "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c"
+            ],
+            "selected_evidence_ids": [
+              "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c",
+              "2f6f76ca21637ce29aa7fa01011bbde21a475925ae6ee8f76357ee23d8a4c80c"
+            ],
+            "keyword_baseline": [
+              "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c",
+              "2f6f76ca21637ce29aa7fa01011bbde21a475925ae6ee8f76357ee23d8a4c80c"
+            ],
+            "metrics": {
+              "relevant_ids": [
+                "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c"
+              ],
+              "keyword_hit_ids": [
+                "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c"
+              ],
+              "fused_hit_ids": [
+                "347dab942bb8e1581bea2efe9cb322d76f9ce7d05a532abbab25dea0e1ea361c"
+              ],
+              "keyword_recall_at_2": 1.0,
+              "fused_recall_at_2": 1.0
+            }
+          }
+        ]
+      },
+      "holdout": {
+        "fixture_digest": "005bf445945173c0d3e32b0f010ed854bbdcaad07bce6083a3436d719a58a47a",
+        "planned": 2,
+        "executed": 2,
+        "keyword_hits": 1,
+        "fused_hits": 1,
+        "passages": [
+          {
+            "query_digest": "00b45ed3cedd919c1d0fbc794e023289ca65619b4fc14b8fe2cc3c12d8b444d6",
+            "relevant_evidence_ids": [
+              "3680f4f093b48d4a281dedc662b8f3a91bc050faf341bc07b939ac099d391829"
+            ],
+            "selected_evidence_ids": [
+              "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1",
+              "12adc298ae771be58c57349c3389a6aa8debe87e52be7f9303c48dc3b9d80eeb"
+            ],
+            "keyword_baseline": [
+              "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1",
+              "12adc298ae771be58c57349c3389a6aa8debe87e52be7f9303c48dc3b9d80eeb"
+            ],
+            "metrics": {
+              "relevant_ids": [
+                "3680f4f093b48d4a281dedc662b8f3a91bc050faf341bc07b939ac099d391829"
+              ],
+              "keyword_hit_ids": [],
+              "fused_hit_ids": [],
+              "keyword_recall_at_2": 0.0,
+              "fused_recall_at_2": 0.0
+            }
+          },
+          {
+            "query_digest": "1463807c88d15c91306cb50324eedf5d6c1820385a80fe964844b98ab8859dce",
+            "relevant_evidence_ids": [
+              "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1"
+            ],
+            "selected_evidence_ids": [
+              "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1",
+              "12adc298ae771be58c57349c3389a6aa8debe87e52be7f9303c48dc3b9d80eeb"
+            ],
+            "keyword_baseline": [
+              "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1",
+              "12adc298ae771be58c57349c3389a6aa8debe87e52be7f9303c48dc3b9d80eeb"
+            ],
+            "metrics": {
+              "relevant_ids": [
+                "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1"
+              ],
+              "keyword_hit_ids": [
+                "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1"
+              ],
+              "fused_hit_ids": [
+                "09d60304387b8deb67250f395818b209981eb794dfa88a33461c376ac77a96c1"
+              ],
+              "keyword_recall_at_2": 1.0,
+              "fused_recall_at_2": 1.0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "public_quickstart": {
+    "revision": "bb871617a47f33dd8213cad79e0e78f3dba4b5cc",
+    "elapsed_seconds": 23,
+    "observed": "setup and first demo passed"
+  },
+  "anonymous_urls": [
+    {
+      "label": "public_pr",
+      "url": "https://github.com/liyancen0305/pr-review-agent/pull/1",
+      "http_status": 200
+    },
+    {
+      "label": "format_commit",
+      "url": "https://github.com/liyancen0305/pr-review-agent/commit/956be071c06741a6da760f0b828606bf54c19406",
+      "http_status": 200
+    },
+    {
+      "label": "version_view",
+      "url": "https://pr-review-agent.liyancen-pr-review.workers.dev/runs/fd08c40b4bc669345868db2a6a100ac4f4eef7e643b265141c7d911f7b271384",
+      "http_status": 200
+    },
+    {
+      "label": "tests/evaluation/results/p12-budget/T07-A/test_update.py",
+      "url": "https://raw.githubusercontent.com/liyancen0305/pr-review-agent/50292ff/tests/evaluation/results/p12-budget/T07-A/test_update.py",
+      "http_status": 200,
+      "sha256": "427a6f7d271e1f3ebdae544a914d9f3514712787e8c041863f1fddd08bd27149"
+    },
+    {
+      "label": "tests/evaluation/results/p12-budget/T07-B/test_update.py",
+      "url": "https://raw.githubusercontent.com/liyancen0305/pr-review-agent/50292ff/tests/evaluation/results/p12-budget/T07-B/test_update.py",
+      "http_status": 200,
+      "sha256": "c526d838cf44f277e4d329e2b10e7d1b9f652b17a15a9afd2964dbd698932cf1"
+    },
+    {
+      "label": "tests/evaluation/results/p12-budget/T07-B/update.py",
+      "url": "https://raw.githubusercontent.com/liyancen0305/pr-review-agent/50292ff/tests/evaluation/results/p12-budget/T07-B/update.py",
+      "http_status": 200,
+      "sha256": "6aec2570977731243e19b62ca1146385e422799afb675d1259a165f0b70d82ff"
+    }
+  ],
+  "protected_discrimination_pr": "https://github.com/liyancen0305/pr-review-control/pull/5"
+}

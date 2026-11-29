@@ -374,3 +374,35 @@ probes generated source observations. Both private receipts verified
 against the stored source digests and had zero canary hits across
 their four provider capture entries each. Both overall reviews remained
 partial at investigation.
+
+The P11 gate later verified all 20 hosted execution seals on Actions
+workflow commit `a79d26228d664630e6ae5dbb626210a13b47040e`. The offline
+custodian checked each input digest, authenticated receipt, audit chain,
+and capture before writing the terminal seal. The independent loopback
+rubric review is advisory. Its aggregate results are in
+[offline metrics](../tests/evaluation/results/a79d26228d66/offline-metrics.md).
+
+## P12 live evidence
+
+- The calibration pilot passed in 25.18 seconds. Three of four provider
+  calls reported 53.03 Neurons in aggregate. The embedding call had no
+  usage field. The 500-Neuron run reservation remains in force.
+- Protected control commit `82945d0f6d3f248a3d7ac95db0e20b6bcff40b46`
+  verified both formal budget variants. The
+  [executed files and digests](../tests/evaluation/results/p12-budget/README.md)
+  are available as public downloads.
+- [Hosted Stop run 46217698841](https://github.com/liyancen0305/pr-review-agent/actions/runs/46217698841)
+  observed the live epoch change, killed the running network-disabled
+  container, and returned a signed receipt. The process exited 137 and
+  the container was absent. The service resumed at epoch 2. The fixture
+  PR head remained the verified formatting commit.
+- An anonymous checkout, clean dependency setup, and first successful
+  local demo took 23 seconds at `bb871617a47f33dd8213cad79e0e78f3dba4b5cc`.
+  Anonymous requests returned HTTP 200 for the public PR, format commit,
+  scoped version view, and all three receipt-matched downloads.
+- Four live embedding calls measured T38 at the frozen 0.70 threshold.
+  Keyword and fused Recall@2 were both 2/2 on development and 1/2 on
+  holdout. The tested threshold showed no retrieval uplift on this sample.
+- [Control PR #5](https://github.com/liyancen0305/pr-review-control/pull/5)
+  gates protected T08 and T43 execution. The main demo recording and
+  the remaining live author-delivery and writer checks are pending.

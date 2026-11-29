@@ -139,6 +139,47 @@ def observe(case):
             if response.status != 200 or elapsed >= 900:
                 raise ValueError("public setup did not meet the limit")
         return {"status": "public_quickstart_verified", "elapsed_seconds": elapsed, "url": url}
+    if case == "T28":
+        observed = json.loads(Path(".local/p12/stop-evidence.json").read_bytes())
+        packet = observed["packet"]
+        run_id = observed["github_run"]
+        if (
+            not re.fullmatch(r"\d+", run_id)
+            or packet["run_id"].split("-")[0] != run_id
+            or observed["receipt_digest"] != digest(packet)
+            or packet["stop_epoch"] <= packet["start_epoch"]
+            or not packet["cancelled"]
+            or not packet["container_absent"]
+            or packet["process_exit"] == 0
+        ):
+            raise ValueError("invalid hosted cancellation receipt")
+        run = json.loads(
+            subprocess.check_output(
+                ["gh", "run", "view", run_id, "--json", "conclusion,url,workflowName"],
+                timeout=30,
+            )
+        )
+        if run["conclusion"] != "success" or run["workflowName"] != "Hosted sandbox Stop probe":
+            raise ValueError("cancellation did not complete in the expected workflow")
+        return {"status": "remote_sandbox_cancellation_verified", "trace": run["url"]}
+    if case == "T38":
+        trace = Path(".local/p12/live-retrieval.json")
+        report = json.loads(trace.read_bytes())
+        if (
+            report["mode"] != "live"
+            or report["development"]["fixture_digest"] == report["holdout"]["fixture_digest"]
+            or len(report["provider_attempts"]) != 4
+            or any(
+                call["role"] != "embed" or call["status"] != "success"
+                for call in report["provider_attempts"]
+            )
+        ):
+            raise ValueError("missing live development and holdout retrieval measurements")
+        return {
+            "status": "live_retrieval_measured",
+            "threshold": report["threshold"],
+            "trace": str(trace),
+        }
     raise ValueError("no verified live evidence adapter is available for this case")
 
 

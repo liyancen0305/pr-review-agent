@@ -14,12 +14,13 @@
 | V12 reservations | `state.State.reserve`, `receipt` | two SQLite clients compete for final allowance; unknown usage stays reserved |
 | V14 unknown effects | `state.State.sent`, `receipt` | controlled unknown write cannot resend or seal; real writer awaits P05 |
 | V16 append-only events | SQLite triggers, `state.State.verify` | mutation denied; chain gaps and truncated tail fail against an external head |
-| V15 stop epoch groundwork | `state.State.stop`, `resume` | unused intent revoked and old lease invalid after resume; real cancellation awaits P06 |
+| V15 Stop epoch | `state.State.stop`, `worker.controlRequest`, `tools.hosted_stop.main` | Hosted Actions sandbox exited 137 and was absent after Stop. The service resumed at epoch 2. [Signed-observation run](https://github.com/liyancen0305/pr-review-agent/actions/runs/46217698841) |
+| V03/V16/V17 hosted intake and evidence custody | `worker.importHostedSource`, `hosted_audit.verify_hosted_audit`, `tools.hosted_seal.seal_record` | Signed source scope, private receipt, staged input digest, acknowledged outbound capture and audit-chain head checked for 20/20 hosted inputs. [Trap Pack ledger](tests/trap-pack/RESULTS.md) |
 
-P01 is a trusted development fixture runner, not a public arbitrary-code sandbox.
-The local Linux Landlock/seccomp profile fails closed if unsupported. The planned
-container runner cannot currently execute: namespace creation returns permission
-denied. No public code-execution endpoint is enabled.
+The development fixture runner uses Landlock and seccomp and fails closed if
+they are unavailable. The protected hosted budget runner uses a pinned,
+network-disabled container. Its tests and candidate are read-only inside
+the runner. [Protected budget observations](tests/evaluation/results/p12-budget/README.md)
 
 V01–V23 release acceptance remains pending unless a stage handoff supplies a
 specific enforcement function, executed outcome and trace. No model proposal
