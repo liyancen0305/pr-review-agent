@@ -97,7 +97,7 @@ def request(path, token, data=None, method=None):
         return json.loads(body) if body else None
 
 
-def installation_token(pem):
+def installation_token(pem, *, permissions=None):
     def b64(data):
         return base64.urlsafe_b64encode(data).decode().rstrip("=")
 
@@ -120,7 +120,7 @@ def installation_token(pem):
         jwt,
         {
             "repositories": ["pr-review-agent"],
-            "permissions": {"contents": "write", "pull_requests": "read"},
+            "permissions": permissions or {"contents": "write", "pull_requests": "read"},
         },
     )["token"]
 

@@ -202,7 +202,8 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/operator/stop") return controlRequest(request, env, true);
   if (pathname === "/operator/resume") return controlRequest(request, env, false);
   if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt" ||
-      pathname === "/coordinator/source" || pathname === "/coordinator/stop-probe")
+      pathname === "/coordinator/source" || pathname === "/coordinator/stop-probe" ||
+      pathname === "/coordinator/author-write")
     return coordinatorRequest(request, env, pathname);
   if (request.method !== "GET") return json({error: "not found"}, 404);
   if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
@@ -274,6 +275,38 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     return json({error: "invalid run"}, 400);
   const delivery = data.delivery_id;
   const run = data.run_id;
+  if (pathname.endsWith("/author-write")) {
+    const latest = "NOT EXISTS(SELECT 1 FROM deliveries newer WHERE newer.repository_id=d.repository_id " +
+      "AND newer.pr=d.pr AND newer.rowid>d.rowid)";
+    if (data.action === "status") {
+      const status = await env.DB.prepare(
+        "SELECT d.pr,s.head,s.base,s.title,s.body,c.stopped,c.stop_epoch," + latest + " AS is_current " +
+        "FROM deliveries d JOIN snapshots s USING(snapshot_id) JOIN control c ON c.singleton=1 " +
+        "WHERE d.delivery_id=? AND d.installation_id=? AND d.repository_id=?",
+      ).bind(delivery, installation, repository).first();
+      return status ? Response.json(status, {headers: {"Cache-Control": "no-store"}})
+        : json({error: "unknown author delivery"}, 404);
+    }
+    if (typeof data.payload_digest !== "string" || !/^[a-f0-9]{64}$/.test(data.payload_digest))
+      return json({error: "invalid author payload digest"}, 400);
+    if (data.action === "reserve") {
+      const permit = await env.DB.prepare(
+        "INSERT INTO hosted_author_writes(delivery_id,payload_digest,writer_run_id,stop_epoch) " +
+        "SELECT d.delivery_id,?,?,c.stop_epoch FROM deliveries d JOIN control c ON c.singleton=1 " +
+        "WHERE d.delivery_id=? AND d.installation_id=? AND d.repository_id=? AND c.stopped=0 " +
+        "AND c.stop_epoch=? AND " + latest + " ON CONFLICT(delivery_id) DO NOTHING RETURNING stop_epoch",
+      ).bind(data.payload_digest, run, delivery, installation, repository, data.stop_epoch).first();
+      return permit ? json(permit) : json({error: "author write not authorized"}, 409);
+    }
+    if (data.action === "observe" && typeof data.review_id === "number" && id(data.review_id)) {
+      const observed = await env.DB.prepare(
+        "UPDATE hosted_author_writes SET github_review_id=? WHERE delivery_id=? AND payload_digest=? " +
+        "AND (github_review_id IS NULL OR github_review_id=?) RETURNING writer_run_id,stop_epoch,github_review_id",
+      ).bind(data.review_id, delivery, data.payload_digest, data.review_id).first();
+      return observed ? json(observed) : json({error: "unbound author observation"}, 409);
+    }
+    return json({error: "invalid author write action"}, 400);
+  }
   if (pathname.endsWith("/stop-probe")) {
     if (data.action === "start") {
       const accepted = await env.DB.prepare(

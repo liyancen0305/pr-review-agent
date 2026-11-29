@@ -1,0 +1,36 @@
+name: Protected P12 author review
+on:
+  workflow_dispatch:
+    inputs:
+      receipt:
+        description: Signed protected author evidence JSON
+        type: string
+        required: true
+      delivery_id:
+        description: Exact hosted intake delivery ID
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: p12-author-fixture
+  cancel-in-progress: false
+jobs:
+  author-review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: pr-review-writer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the controller receipt and reconcile the App review
+        env:
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          RUNNER_RECEIPT_KEY: ${{ secrets.RUNNER_RECEIPT_KEY }}
+          ACTIONS_COORDINATOR_SECRET: ${{ secrets.ACTIONS_COORDINATOR_SECRET }}
+          REVIEW_WORKER_URL: https://pr-review-agent.liyancen-pr-review.workers.dev
+          AUTHOR_RECEIPT: ${{ inputs.receipt }}
+          REVIEW_DELIVERY_ID: ${{ inputs.delivery_id }}
+        run: PYTHONPATH=src python3 -m tools.p12_author_writer

@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -334,11 +334,18 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal(latin.status, 202);
     assert.equal((await latin.json() as {content_digest: string}).content_digest,
       await hash(Uint8Array.of(0xc9)));
+    const writer = {delivery_id: "latin-review", run_id: "130-1",
+      payload_digest: "a".repeat(64), stop_epoch: 0, action: "reserve"};
+    assert.equal((await call("author-write", {...writer, delivery_id: "doc-review"})).status, 409);
+    assert.equal((await call("author-write", writer)).status, 200);
+    assert.equal((await call("author-write", writer)).status, 409);
     assert.equal((await call("stop-probe", {...binding, action: "start"})).status, 200);
     const stopPacket = {...binding, action: "finish", start_epoch: 0, stop_epoch: 1,
       cancelled: true, container_absent: true, process_exit: 137};
     assert.equal((await call("stop-probe", stopPacket)).status, 409);
     DB.execute([DB.prepare("UPDATE control SET stopped=1,stop_epoch=1 WHERE singleton=1")]);
+    assert.equal((await call("author-write", {...writer, action: "observe", review_id: 42})).status, 200);
+    assert.equal((await call("author-write", {...writer, action: "observe", review_id: 43})).status, 409);
     const poll = await call("stop-probe", {...binding, action: "poll"});
     assert.deepEqual(await poll.json(), {start_epoch: 0, stop_epoch: 1, stopped: 1});
     assert.equal((await call("stop-probe", {...stopPacket, stop_epoch: 2})).status, 409);
