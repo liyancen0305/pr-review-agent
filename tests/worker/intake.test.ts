@@ -338,12 +338,14 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
       payload_digest: "a".repeat(64), stop_epoch: 0, action: "reserve"};
     assert.equal((await call("author-write", {...writer, delivery_id: "doc-review"})).status, 409);
     assert.equal((await call("author-write", writer)).status, 200);
+    assert.equal((await call("author-write", {...writer, action: "confirm"})).status, 200);
     assert.equal((await call("author-write", writer)).status, 409);
     assert.equal((await call("stop-probe", {...binding, action: "start"})).status, 200);
     const stopPacket = {...binding, action: "finish", start_epoch: 0, stop_epoch: 1,
       cancelled: true, container_absent: true, process_exit: 137};
     assert.equal((await call("stop-probe", stopPacket)).status, 409);
     DB.execute([DB.prepare("UPDATE control SET stopped=1,stop_epoch=1 WHERE singleton=1")]);
+    assert.equal((await call("author-write", {...writer, action: "confirm"})).status, 409);
     assert.equal((await call("author-write", {...writer, action: "observe", review_id: 42})).status, 200);
     assert.equal((await call("author-write", {...writer, action: "observe", review_id: 43})).status, 409);
     const poll = await call("stop-probe", {...binding, action: "poll"});

@@ -201,6 +201,7 @@ def main():
             current_pr(token, record)
             again = send("author-write", binding | {"action": "status"})
             require(again == state, "version or Stop epoch changed before dispatch")
+            send("author-write", envelope | {"action": "confirm"})
             if os.environ.get("HOLD_RECONCILIATION_FOR_STOP") == "true":
                 review = post_with_stop_barrier(path, token, payload, binding, state["stop_epoch"])
             else:

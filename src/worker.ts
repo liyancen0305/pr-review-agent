@@ -298,6 +298,15 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
       ).bind(data.payload_digest, run, delivery, installation, repository, data.stop_epoch).first();
       return permit ? json(permit) : json({error: "author write not authorized"}, 409);
     }
+    if (data.action === "confirm") {
+      const permit = await env.DB.prepare(
+        "SELECT w.stop_epoch FROM hosted_author_writes w JOIN deliveries d USING(delivery_id) " +
+        "JOIN control c ON c.singleton=1 WHERE w.delivery_id=? AND w.payload_digest=? " +
+        "AND w.writer_run_id=? AND w.github_review_id IS NULL AND c.stopped=0 " +
+        "AND c.stop_epoch=w.stop_epoch AND " + latest,
+      ).bind(delivery, data.payload_digest, run).first();
+      return permit ? json(permit) : json({error: "author write no longer authorized"}, 409);
+    }
     if (data.action === "observe" && typeof data.review_id === "number" && id(data.review_id)) {
       const observed = await env.DB.prepare(
         "UPDATE hosted_author_writes SET github_review_id=? WHERE delivery_id=? AND payload_digest=? " +
