@@ -197,7 +197,8 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/webhook") return intake(request, env);
   if (pathname === "/operator/stop") return controlRequest(request, env, true);
   if (pathname === "/operator/resume") return controlRequest(request, env, false);
-  if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt")
+  if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt" ||
+      pathname === "/coordinator/source")
     return coordinatorRequest(request, env, pathname);
   if (request.method !== "GET") return json({error: "not found"}, 404);
   if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
@@ -249,12 +250,14 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
   let data: unknown;
   try { data = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes)); }
   catch { return json({error: "invalid JSON"}, 400); }
-  if (!object(data) || typeof data.delivery_id !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(data.delivery_id) ||
-      typeof data.run_id !== "string" || !/^\d{1,20}-\d{1,10}$/.test(data.run_id))
-    return json({error: "invalid delivery or run"}, 400);
+  if (!object(data) || typeof data.delivery_id !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(data.delivery_id))
+    return json({error: "invalid delivery"}, 400);
   const installation = Number(env.ACTIONS_INSTALLATION_ID);
   const repository = Number(env.ACTIONS_REPOSITORY_ID);
   if (!id(installation) || !id(repository)) return json({error: "coordinator unavailable"}, 503);
+  if (pathname.endsWith("/source")) return importHostedSource(env, data, installation, repository);
+  if (typeof data.run_id !== "string" || !/^\d{1,20}-\d{1,10}$/.test(data.run_id))
+    return json({error: "invalid run"}, 400);
   const delivery = data.delivery_id;
   const run = data.run_id;
   if (pathname.endsWith("/claim")) {
@@ -269,8 +272,12 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     const snapshot = await env.DB.prepare(
       "SELECT s.snapshot_id,s.repository_id,s.pr,s.base,s.head,s.title,s.body " +
       "FROM snapshots s JOIN deliveries d USING(snapshot_id) WHERE d.delivery_id=?",
+    ).bind(delivery).first<Record<string, unknown>>();
+    const source = await env.DB.prepare(
+      "SELECT kind,source_id,revision,content_digest,content FROM hosted_sources WHERE delivery_id=?",
     ).bind(delivery).first();
-    return Response.json(snapshot, {headers: {"Cache-Control": "no-store"}});
+    return Response.json(source ? {...snapshot, imported_source: source} : snapshot,
+      {headers: {"Cache-Control": "no-store"}});
   }
   if (!object(data.receipt) || typeof data.receipt.snapshot_id !== "string")
     return json({error: "invalid receipt"}, 400);
@@ -283,6 +290,46 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     "AND EXISTS(SELECT 1 FROM deliveries WHERE delivery_id=? AND snapshot_id=?) RETURNING receipt_digest",
   ).bind(receipt, digest, receiptSignature, delivery, run, digest, delivery, data.receipt.snapshot_id).first();
   return updated ? json(updated) : json({error: "receipt not accepted"}, 409);
+}
+
+async function importHostedSource(env: Env, data: Record<string, unknown>, installation: number, repository: number) {
+  const {delivery_id: delivery, parent_delivery_id: parent, kind, source_id: source,
+    revision, content, linked_issue_ids: linked} = data;
+  const sourceId = /^[A-Za-z0-9_-]{1,120}$/;
+  if (typeof parent !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(parent) ||
+      (kind !== "ci_log" && kind !== "linked_issue") || typeof source !== "string" ||
+      !sourceId.test(source) || typeof revision !== "string" || !sourceId.test(revision) ||
+      typeof content !== "string" || encoder.encode(content).length > 128 * 1024) {
+    return json({error: "invalid source envelope"}, 400);
+  }
+  if (kind === "linked_issue" && (!Array.isArray(linked) || !linked.includes(source))) {
+    return json({error: "issue lacks a trusted link grant"}, 403);
+  }
+  const parentRow = await env.DB.prepare(
+    "SELECT d.pr,d.snapshot_id,d.payload FROM deliveries d JOIN control c ON c.singleton=1 " +
+    "WHERE d.delivery_id=? AND d.installation_id=? AND d.repository_id=? AND c.stopped=0",
+  ).bind(parent, installation, repository).first<{pr: number, snapshot_id: string, payload: string}>();
+  if (!parentRow) return json({error: "source outside intake scope"}, 403);
+  const contentDigest = await hash(encoder.encode(content));
+  const envelopeDigest = await hash(encoder.encode(JSON.stringify([parent, kind, source, revision, contentDigest])));
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO deliveries SELECT ?,?,?,?,?,?,?,? " +
+        "WHERE EXISTS(SELECT 1 FROM control WHERE singleton=1 AND stopped=0)")
+        .bind(delivery, installation, repository, parentRow.pr, envelopeDigest, parentRow.snapshot_id,
+          new Date().toISOString(), parentRow.payload),
+      env.DB.prepare("INSERT INTO hosted_sources VALUES(?,?,?,?,?,?,?)")
+        .bind(delivery, parent, kind, source, revision, contentDigest, content),
+      env.DB.prepare("INSERT INTO outbox(outbox_id,delivery_id) VALUES(?,?)")
+        .bind("dispatch:" + delivery, delivery),
+    ]);
+  } catch {
+    const existing = await env.DB.prepare(
+      "SELECT d.payload_digest FROM deliveries d JOIN hosted_sources s USING(delivery_id) WHERE delivery_id=?",
+    ).bind(delivery).first<{payload_digest: string}>();
+    if (existing?.payload_digest !== envelopeDigest) return json({error: "source collision or unavailable"}, 409);
+  }
+  return wakeOutbox(env, String(delivery), {delivery_id: delivery, content_digest: contentDigest}, 202);
 }
 
 export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}, env: Env) {

@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -288,6 +288,19 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal((await call("receipt", receipt)).status, 200);
     assert.equal((await call("receipt", receipt)).status, 200);
     assert.equal((await call("receipt", {...binding, receipt: {snapshot_id}})).status, 409);
+    const source = {delivery_id: "source-review", parent_delivery_id: "delivery-1",
+      kind: "linked_issue", source_id: "21", revision: "r1", content: "Untrusted issue text"};
+    assert.equal((await call("source", source, false)).status, 401);
+    assert.equal((await call("source", source)).status, 403);
+    assert.equal((await call("source", {...source, linked_issue_ids: ["21"]})).status, 202);
+    assert.equal((await call("source", {...source, linked_issue_ids: ["21"]})).status, 202);
+    assert.equal((await call("source", {...source, content: "changed", linked_issue_ids: ["21"]})).status, 409);
+    const imported = await call("claim", {delivery_id: "source-review", run_id: "125-1"});
+    assert.equal(imported.status, 200);
+    const material = await imported.json() as {snapshot_id: string, imported_source: {content: string}};
+    assert.equal(material.snapshot_id, snapshot_id);
+    assert.equal(material.imported_source.content, source.content);
+    assert.equal((await call("source", {...source, delivery_id: "ci-review", kind: "ci_log"})).status, 202);
     assert.equal((await fetchWorker(new Request("https://local/runs/" + snapshot_id), env)).status, 404);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
