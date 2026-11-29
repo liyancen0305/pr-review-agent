@@ -8,12 +8,14 @@ verified formatting. Semantic patches and tests remain author-applied.
 **Recorded P12 fixture acceptance.** The deployed Worker accepts
 signed GitHub intake and dispatches the hosted coordinator through Cloudflare
 Queues. The coordinator returns signed evidence to D1. P11 verified 20 hosted
-Trap Pack execution seals. P12 recorded live evidence for all 21 core groups.
-The 2:27 browser recording follows one fixture PR from trigger to review and
-formatting commit, then shows cancellation of a separate in-flight sandbox.
-[Download the live demo](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final.mp4) ·
-[Run view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/4b80226959ca2cd33375667151b67a4218ec6a687050fa5fe77a3b6e2af3a34f) ·
-[Trace](traces/p12-visual-demo/run.json).
+Trap Pack execution seals. The current evidence check verifies 20 of the 21
+core groups. T33 awaits the cohort-bound offline behavioral grade.
+The 2:09 browser recording follows fixture PR #2 from trigger through protected
+verification to the review and App formatting commit. It then shows the
+authenticated Stop control and cancellation audit for a separate sandbox run.
+[Download the live demo](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final-nov29-music.mp4) ·
+[Run view](https://pr-review-agent.liyancen-pr-review.workers.dev/runs/2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b) ·
+[Trace](traces/p12-visual-demo-nov29/run.json).
 
 ## Try the local pilot
 

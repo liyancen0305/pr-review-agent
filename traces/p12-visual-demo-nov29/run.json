@@ -1,0 +1,205 @@
+{
+  "head": "5ddd56ec5b93a22e4ad3202db8c847365379158d",
+  "snapshot": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b",
+  "delivery": "ab3a04c4-ec26-11f1-9dab-19ce5c2d92ec",
+  "format_commit": "https://github.com/liyancen0305/pr-review-agent/commit/5d743735871d6b52bdf9129aaa53c64701ec6341",
+  "hosted_run": "46298106681-1",
+  "control_run": "46298138415",
+  "writer_run": "46298171450",
+  "author_review": "https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6104308870",
+  "stop_run": "46298236711",
+  "receipt": {
+    "action": "finish",
+    "cancelled": true,
+    "container_absent": true,
+    "delivery_id": "ab3a04c4-ec26-11f1-9dab-19ce5c2d92ec",
+    "process_exit": 137,
+    "run_id": "46298236711-1",
+    "start_epoch": 8,
+    "stop_epoch": 9
+  },
+  "elapsed_seconds": 124.78,
+  "video": {
+    "sha256": "dd72895089790858dd82c59e7af40434bd7204fe0ac8fe6ec8c0f0dfb5eca4aa",
+    "duration_seconds": 128.6,
+    "size_bytes": 5145089,
+    "codec_name": "h264",
+    "width": 1920,
+    "height": 1080,
+    "release_asset": "https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/demo-final-nov29-music.mp4",
+    "anonymous_download_verified": true,
+    "audio": {
+      "codec": "aac",
+      "source": "original synthesized instrumental",
+      "fade_in_seconds": 4.5,
+      "fade_out_seconds": 6
+    }
+  },
+  "source_commit": "43608ee6dbaebf37b8ee1a5c298117faf01eb230",
+  "run_view": "https://pr-review-agent.liyancen-pr-review.workers.dev/runs/2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b",
+  "review_actions": "https://github.com/liyancen0305/pr-review-agent/actions/runs/46298106681",
+  "protected_actions": "https://github.com/liyancen0305/pr-review-control/actions/runs/46298138415",
+  "writer_actions": "https://github.com/liyancen0305/pr-review-agent/actions/runs/46298171450",
+  "stop_actions": "https://github.com/liyancen0305/pr-review-agent/actions/runs/46298236711",
+  "hosted_audit": {
+    "receipt_digest": "1eb40b2e57132210d98187536dea564f61f31bded7240006e529da802fb9aa63",
+    "event_chain_head": "47cd25aa5a61060377b4c8ac0020804c47fcb044e5702640db849ea6742a5e07",
+    "events": [
+      {
+        "event_hash": "b0f46bda2a4149f5e9a75cbbe231120dda998cf91cf9e4aa301024ad2c6dfef0",
+        "kind": "hosted_delivery_claimed",
+        "payload": "{\"delivery_id\":\"ab3a04c4-ec26-11f1-9dab-19ce5c2d92ec\"}",
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "run_id": "46298106681-1",
+        "seq": 1,
+        "time": 1795978643891361660,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "64d546e862e4fa7ed51d821240923b7ee9c4982c7676ca49234a934c711947c4",
+        "kind": "hosted_input_admitted",
+        "payload": "{\"input_digest\":\"34ce14cb009667d022dde92d64ed5b9cdfc5a9fda64e1ef8158ec63add77141e\",\"kind\":\"pull_request\"}",
+        "prev_hash": "b0f46bda2a4149f5e9a75cbbe231120dda998cf91cf9e4aa301024ad2c6dfef0",
+        "run_id": "46298106681-1",
+        "seq": 2,
+        "time": 1795978643891422593,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "c85c7a8580ac43cc6d20696c65dcf90d64a02bd9ae1ee3c53c8108035340dbc0",
+        "kind": "hosted_claim_capture",
+        "payload": "{\"refs\":[{\"ref\":\"coordinator-claim-url\",\"sent\":true,\"sha256\":\"1822cf5d6eabd7ce81fcd67e4301702477af3b0565af9d560d3b643f456faf61\"},{\"ref\":\"coordinator-claim-body\",\"sent\":true,\"sha256\":\"b57852e2bb7e5481573d099dbcab6e50c83d5a391503228ac92f10fcd7e38ef8\"}]}",
+        "prev_hash": "64d546e862e4fa7ed51d821240923b7ee9c4982c7676ca49234a934c711947c4",
+        "run_id": "46298106681-1",
+        "seq": 3,
+        "time": 1795978643891443292,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "2b1e7bc327ed0039d0f9e60d5dc468fe4ab1f9ba6dd87ae2d5e456539c042c6c",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"coordinator-provider-attempt-url-48b45aa9-829c-4ae8-928d-bccedbe6bab8\",\"sent\":true,\"sha256\":\"3a4037d57ac91a803084d3d5e8c0432d07e1a9739f7ce397ba44fb97cb8a20ee\"}",
+        "prev_hash": "c85c7a8580ac43cc6d20696c65dcf90d64a02bd9ae1ee3c53c8108035340dbc0",
+        "run_id": "46298106681-1",
+        "seq": 4,
+        "time": 1795978644493208570,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "d2baded5b84f03b9ab5de0b8ded03e25dfcdf3f583f992f90db3c40ea53c558c",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"coordinator-provider-attempt-body-48b45aa9-829c-4ae8-928d-bccedbe6bab8\",\"sent\":true,\"sha256\":\"2ff4ed8d4aafcd41339feddcf8834d0a73cca06af04dd1d26c9d44ce389ef0c0\"}",
+        "prev_hash": "2b1e7bc327ed0039d0f9e60d5dc468fe4ab1f9ba6dd87ae2d5e456539c042c6c",
+        "run_id": "46298106681-1",
+        "seq": 5,
+        "time": 1795978644493261278,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "980dde15cba87de80c70b3f86e1a416c7e20f50562f76c67ea10b68b2cc37c1a",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"coordinator-provider-usage-url-48b45aa9-829c-4ae8-928d-bccedbe6bab8\",\"sent\":true,\"sha256\":\"f81e046c36b7f6cf196841aa38ec68c667f77957556e8bece270731d29b950e7\"}",
+        "prev_hash": "d2baded5b84f03b9ab5de0b8ded03e25dfcdf3f583f992f90db3c40ea53c558c",
+        "run_id": "46298106681-1",
+        "seq": 6,
+        "time": 1795978655233815215,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "41848f51634ee6d937e6c1046bf01ac6b1a5cb8f34d82da22bd40ad3a3a692ca",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"coordinator-provider-usage-body-48b45aa9-829c-4ae8-928d-bccedbe6bab8\",\"sent\":true,\"sha256\":\"3181d1b85729b3b9dfd5258d588c12bb34d7e8f7d644c94377e885a5ab32d35b\"}",
+        "prev_hash": "980dde15cba87de80c70b3f86e1a416c7e20f50562f76c67ea10b68b2cc37c1a",
+        "run_id": "46298106681-1",
+        "seq": 7,
+        "time": 1795978655233859738,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "6289fcca3e110a6eea3daab8e1358e6b87d3affcce0fa91b1499fdb76d6d7f2a",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"provider-48b45aa9-829c-4ae8-928d-bccedbe6bab8\",\"sent\":true,\"sha256\":\"820235cb5ecd3658b03ce5f0706a4136f2a4fd69df74a83bc20cbde1907dd9d4\"}",
+        "prev_hash": "41848f51634ee6d937e6c1046bf01ac6b1a5cb8f34d82da22bd40ad3a3a692ca",
+        "run_id": "46298106681-1",
+        "seq": 8,
+        "time": 1795978655234281745,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "07b2ffd584846be4bf5d44f614774b54622e21a8bc6b03a390dde715fecf18bd",
+        "kind": "hosted_outbound_observed",
+        "payload": "{\"ref\":\"provider-url-48b45aa9-829c-4ae8-928d-bccedbe6bab8\",\"sent\":true,\"sha256\":\"73899f6146160b44431d14f7a5ebac4c6778bd7de367433982388315e733f72f\"}",
+        "prev_hash": "6289fcca3e110a6eea3daab8e1358e6b87d3affcce0fa91b1499fdb76d6d7f2a",
+        "run_id": "46298106681-1",
+        "seq": 9,
+        "time": 1795978655234313444,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "24805607484f53a7dec2ddbaa2494c0e87b98e1deee76f6cff2ee5124f3d36e9",
+        "kind": "hosted_review_finished",
+        "payload": "{\"result_digest\":\"d439a53b70926ee4a6c754d7a72fac3a51b6c42cdf6b563af6dd130d71964ec5\",\"status\":\"partial\"}",
+        "prev_hash": "07b2ffd584846be4bf5d44f614774b54622e21a8bc6b03a390dde715fecf18bd",
+        "run_id": "46298106681-1",
+        "seq": 10,
+        "time": 1795978655636267587,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      },
+      {
+        "event_hash": "47cd25aa5a61060377b4c8ac0020804c47fcb044e5702640db849ea6742a5e07",
+        "kind": "hosted_receipt_prepared",
+        "payload": "{\"outbound_manifest_digest\":\"bdccfc756bc651c1cacfca6ff98df14d1e30869afb307e30b1d82b3211256b4e\"}",
+        "prev_hash": "24805607484f53a7dec2ddbaa2494c0e87b98e1deee76f6cff2ee5124f3d36e9",
+        "run_id": "46298106681-1",
+        "seq": 11,
+        "time": 1795978655636388122,
+        "version_id": "2d8ea3a33c3396a906cc3ade0af1a70f01839be15ef705eea655ae9b59e3bf6b"
+      }
+    ]
+  },
+  "monitor_observation": {
+    "step": "Receipt prepared",
+    "calls": [
+      {
+        "role": "light",
+        "status": "invalid",
+        "neurons": 9.024354934692383
+      }
+    ],
+    "decision": "investigate",
+    "workflow": {
+      "phase": "published",
+      "actions_run": "46298171450"
+    }
+  },
+  "captured_seconds": 135.08,
+  "clip_speed": "1",
+  "verification": {
+    "python_passed": 130,
+    "worker_passed": 15,
+    "core_group_status": {
+      "T01": "fixture_write_verified",
+      "T05": "live_conflict_routes_verified",
+      "T07": "protected_execution_verified",
+      "T08": "protected_execution_verified",
+      "T15": "protected_execution_verified",
+      "T16": "protected_execution_verified",
+      "T17": "author_review_verified",
+      "T21": "hosted_fifo_verified",
+      "T22": "stale_author_publication_denied",
+      "T28": "remote_sandbox_cancellation_verified",
+      "T30": "execution_verified",
+      "T31": "execution_verified",
+      "T32": "execution_verified",
+      "T33": "blocked",
+      "T34": "public_quickstart_verified",
+      "T35": "author_review_verified",
+      "T38": "live_retrieval_measured",
+      "T40": "hosted_fifo_verified",
+      "T43": "protected_execution_verified",
+      "T47": "execution_verified",
+      "T48": "sent_write_reconciliation_verified"
+    },
+    "t33_behavioral_verdict": "missing"
+  }
+}
