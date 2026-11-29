@@ -315,10 +315,12 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
       "JOIN control c ON c.singleton=1 WHERE d.delivery_id=? AND d.installation_id=? " +
       "AND d.repository_id=? AND o.status='pending' AND c.stopped=0 " +
       "AND " + FIFO_READY + " " +
+      "AND NOT EXISTS(SELECT 1 FROM hosted_expired_attempts WHERE run_id=?) " +
       "ON CONFLICT(delivery_id) DO UPDATE SET run_id=excluded.run_id,stop_epoch=excluded.stop_epoch," +
       "lease_until=excluded.lease_until WHERE hosted_reviews.receipt IS NULL " +
+      "AND hosted_reviews.run_id<>excluded.run_id " +
       "AND coalesce(hosted_reviews.lease_until,0)<=unixepoch() RETURNING run_id",
-    ).bind(run, delivery, installation, repository).first<{run_id: string}>();
+    ).bind(run, delivery, installation, repository, run).first<{run_id: string}>();
     if (!claim) return json({error: "delivery not claimable"}, 409);
     const snapshot = await env.DB.prepare(
       "SELECT s.snapshot_id,s.repository_id,s.pr,s.base,s.head,s.title,s.body " +
@@ -425,15 +427,33 @@ export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}
         const installationId = Number(env.ACTIONS_INSTALLATION_ID);
         const repositoryId = Number(env.ACTIONS_REPOSITORY_ID);
         const allowed = await env.DB.prepare(
-          "SELECT o.status," + FIFO_READY + " AS ready,coalesce(h.lease_until,0)>unixepoch() AS active " +
+          "SELECT o.status," + FIFO_READY + " AS ready,coalesce(h.lease_until,0)>unixepoch() AS active," +
+          "o.dispatch_until>unixepoch() AS dispatching " +
           "FROM outbox o JOIN deliveries d ON d.delivery_id=o.delivery_id " +
           "LEFT JOIN hosted_reviews h ON h.delivery_id=d.delivery_id " +
           "JOIN control c ON c.singleton=1 WHERE o.delivery_id=? " +
           "AND d.installation_id=? AND d.repository_id=? AND c.stopped=0",
-        ).bind(body.delivery_id, installationId, repositoryId).first<{status: string, ready: number, active: number}>();
-        if (allowed?.status === "consumed" || allowed?.status === "revoked" || allowed?.active === 1) {
+        ).bind(body.delivery_id, installationId, repositoryId)
+          .first<{status: string, ready: number, active: number, dispatching: number}>();
+        if (allowed?.status === "consumed" || allowed?.status === "revoked" ||
+            allowed?.active === 1 || allowed?.dispatching === 1) {
           message.ack();
-        } else if (allowed?.status === "pending" && allowed.ready === 1 && await dispatchReview({
+          continue;
+        }
+        if (allowed?.status !== "pending" || allowed.ready !== 1) {
+          message.retry();
+          continue;
+        }
+        const reserved = await env.DB.prepare(
+          "UPDATE outbox SET dispatch_until=unixepoch()+60 WHERE delivery_id=? AND status='pending' " +
+          "AND dispatch_until<=unixepoch() " +
+          "AND EXISTS(SELECT 1 FROM control WHERE singleton=1 AND stopped=0) RETURNING dispatch_until",
+        ).bind(body.delivery_id).first();
+        if (!reserved) {
+          message.ack();
+          continue;
+        }
+        if (await dispatchReview({
           appId: env.GITHUB_APP_ID ?? "",
           installationId, repositoryId, repository: env.ACTIONS_REPOSITORY,
           privateKey: env.GITHUB_APP_PRIVATE_KEY ?? "",
@@ -475,7 +495,8 @@ export async function redriveHostedQueue(env: Env) {
     "SELECT d.delivery_id FROM outbox o JOIN deliveries d USING(delivery_id) " +
     "LEFT JOIN hosted_reviews h USING(delivery_id) JOIN control c ON c.singleton=1 " +
     "WHERE o.status='pending' AND c.stopped=0 AND d.installation_id=? AND d.repository_id=? " +
-    "AND coalesce(h.lease_until,0)<=unixepoch() AND " + FIFO_READY + " ORDER BY o.rowid LIMIT 1",
+    "AND coalesce(h.lease_until,0)<=unixepoch() AND o.dispatch_until<=unixepoch() " +
+    "AND " + FIFO_READY + " ORDER BY o.rowid LIMIT 1",
   ).bind(Number(env.ACTIONS_INSTALLATION_ID), Number(env.ACTIONS_REPOSITORY_ID))
     .first<{delivery_id: string}>();
   if (next) await env.REVIEW_QUEUE.send({delivery_id: next.delivery_id});

@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -267,7 +267,8 @@ test("GitHub dispatch uses the durable outbox and sends only the delivery ID", a
     const message = {body: {delivery_id: "queued", untrusted: "ignored"},
       ack: () => outcomes.push("ack"), retry: () => outcomes.push("retry")};
     await consumeReviewQueue({messages: [{...message, body: {delivery_id: "missing"}}, message]}, env);
-    assert.deepEqual(outcomes, ["retry", "ack"]);
+    await consumeReviewQueue({messages: [message]}, env);
+    assert.deepEqual(outcomes, ["retry", "ack", "ack"]);
     assert.equal(transport.mock.callCount(), 3);
     const captured = DB.execute([DB.prepare("SELECT method,body,status FROM hosted_dispatch_egress ORDER BY rowid")])[0];
     assert.deepEqual(captured.map((entry: {status: number}) => entry.status), [201, 204, 204]);
@@ -317,6 +318,7 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal((await call("source", {...source, delivery_id: "doc-review", kind: "eml"})).status, 202);
     assert.equal((await call("claim", {delivery_id: "doc-review", run_id: "126-1"})).status, 409);
     DB.execute([DB.prepare("UPDATE hosted_reviews SET lease_until=0 WHERE delivery_id='source-review'")]);
+    assert.equal((await call("claim", {delivery_id: "source-review", run_id: "125-1"})).status, 409);
     assert.equal((await call("claim", {delivery_id: "source-review", run_id: "128-1"})).status, 200);
     assert.equal((await call("receipt", {delivery_id: "source-review", run_id: "125-1", receipt: {snapshot_id}})).status, 409);
     assert.equal((await call("receipt", {delivery_id: "source-review", run_id: "128-1", receipt: {snapshot_id}})).status, 200);
