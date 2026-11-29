@@ -5,11 +5,12 @@ signed GitHub pull-request event. The author receives evidence, runnable tests,
 and proposed source fixes; automated branch writes are restricted to independently
 verified formatting. Semantic patches and tests remain author-applied.
 
-**Current status: P12 live acceptance.** The deployed Worker accepts signed
-GitHub intake and dispatches the hosted coordinator through Cloudflare Queues.
-The coordinator returns signed evidence to D1. The P11 gate verified 20
-hosted Trap Pack execution seals. The protected runner and author-delivery
-checks remain part of live acceptance.
+**Current status: P12 live acceptance complete.** The deployed Worker accepts
+signed GitHub intake and dispatches the hosted coordinator through Cloudflare
+Queues. The coordinator returns signed evidence to D1. P11 verified 20 hosted
+Trap Pack execution seals. P12 recorded live evidence for all 21 core groups.
+The 89-second recording shows the unattended review and a separate in-flight
+Stop. [Download the live demo](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/live-demo.mp4).
 
 ## Try the local pilot
 

@@ -428,3 +428,7 @@ rubric review is advisory. Its aggregate results are in
   protected verification, [App review](https://github.com/liyancen0305/pr-review-agent/pull/2#pullrequestreview-6101228376),
   and [remote Stop](https://github.com/liyancen0305/pr-review-agent/actions/runs/46220148145)
   without intervention after the driver started.
+- The public release serves the exact 89-second recording. An anonymous
+  download returned HTTP 200 and matched the authorized MP4 byte for byte.
+  SHA-256 `53c9246f8f169867699afb6d817fd0aac2fabe6d847f61a99463cbf539052dbf`.
+  [Download the recording](https://github.com/liyancen0305/pr-review-agent/releases/download/p12-live-demo/live-demo.mp4).
