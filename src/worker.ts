@@ -323,7 +323,8 @@ export async function consumeReviewQueue(batch: {messages: ReviewQueueMessage[]}
       // The coordinator returns 204 only after accepting durable responsibility.
       if (response?.status === 204) message.ack();
       else message.retry();
-    } catch {
+    } catch (error) {
+      console.warn("Review queue handler failed", error instanceof Error ? error.name : "unknown");
       message.retry();
     }
   }
