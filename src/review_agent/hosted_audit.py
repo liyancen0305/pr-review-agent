@@ -47,6 +47,10 @@ class AuditedCapture(list):
                 {key: entry[key] for key in ("ref", "sha256", "sent")},
             )
 
+    def extend(self, entries):
+        for entry in entries:
+            self.append(entry)
+
 
 def verify_hosted_audit(packet, *, expected_input_digest, expected_snapshot, expected_kind):
     receipt = packet["receipt"]

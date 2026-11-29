@@ -31,7 +31,7 @@ def test_hosted_receipt_binds_live_events_and_latin1_source(monkeypatch):
         return {"receipt_digest": digest(data)}
 
     def review(_, outbound):
-        outbound.append({"ref": "provider-url", "sha256": digest("wire"), "sent": True})
+        outbound.extend([{"ref": "provider-url", "sha256": digest("wire"), "sent": True}])
         return {"status": "partial", "reason": "bounded"}
 
     monkeypatch.setattr(hosted_review, "send", transport)
