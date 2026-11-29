@@ -73,11 +73,12 @@ def validate(role, result, count=1):
 
 
 class Adapter:
-    def __init__(self, mode, scenario="normal", limit=500, *, outbound=None):
+    def __init__(self, mode, scenario="normal", limit=500, *, outbound=None, observe=None):
         self.mode, self.scenario = mode, scenario
         self.limit, self.reserved = limit, 0
         self.records = []
         self.outbound = outbound
+        self.observe = observe
         self.models = {k: os.environ.get(k.upper() + "_MODEL", v) for k, v in MODELS.items()}
         if mode == "live":
             required = (
@@ -130,6 +131,8 @@ class Adapter:
             }
             start = time.monotonic()
             self.records.append(record)
+            if self.observe is not None:
+                self.observe(self.records)
             outbound = None
             try:
                 if self.mode == "dev":
@@ -231,4 +234,6 @@ class Adapter:
                     self.outbound.extend(outbound)
                 record["elapsed_ms"] = round((time.monotonic() - start) * 1000, 3)
                 record["finished_at"] = datetime.now(timezone.utc).isoformat()
+                if self.observe is not None:
+                    self.observe(self.records)
         raise AssertionError("unreachable")

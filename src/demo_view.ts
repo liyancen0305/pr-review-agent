@@ -1,0 +1,63 @@
+import type {Env} from "./worker";
+
+export function demoFixture(env: Env, repository: number, pr: number) {
+  return Boolean(env.DEMO_RUN_PR && Number(env.DEMO_RUN_PR) === pr &&
+    Number(env.ACTIONS_REPOSITORY_ID) === repository);
+}
+
+export const demoSteps = ["Inspecting frozen PR", "Reviewing changes", "Receipt prepared"];
+export const demoRoles = ["embed", "light", "deep"];
+export const demoStates = ["started", "success", "invalid", "timeout"];
+export const demoDecisions = ["ask_author", "investigate", "confirmed_conflict", "resolved", "review_complete"];
+
+export async function saveDemoProgress(env: Env, data: Record<string, unknown>, run: string,
+    delivery: string, repository: number, installation: number) {
+  if (!env.DEMO_RUN_PR) return Response.json({}, {status: 404});
+  const {step, calls, decision} = data;
+  if (typeof step !== "string" || !demoSteps.includes(step) ||
+      (decision !== undefined && (typeof decision !== "string" || !demoDecisions.includes(decision))) ||
+      !Array.isArray(calls) || calls.length > 12) return Response.json({}, {status: 400});
+  const safeCalls = [];
+  for (const call of calls) {
+    if (!call || !demoRoles.includes(call.role) || !demoStates.includes(call.status) ||
+        (call.neurons !== null && (typeof call.neurons !== "number" ||
+          !Number.isFinite(call.neurons) || call.neurons < 0))) return Response.json({}, {status: 400});
+    safeCalls.push({role: call.role, status: call.status, neurons: call.neurons});
+  }
+  const row = await env.DB.prepare(
+    "INSERT INTO demo_run_progress(run_id,progress) " +
+    "SELECT h.run_id,? FROM hosted_reviews h JOIN deliveries d USING(delivery_id) " +
+    "JOIN control c ON c.singleton=1 WHERE h.run_id=? AND h.delivery_id=? AND d.repository_id=? " +
+    "AND d.installation_id=? AND d.pr=? AND h.receipt IS NULL AND c.stopped=0 AND h.stop_epoch=c.stop_epoch " +
+    "ON CONFLICT(run_id) DO UPDATE SET progress=excluded.progress RETURNING run_id",
+  ).bind(JSON.stringify({step, calls: safeCalls, decision}), run, delivery, repository,
+    installation, Number(env.DEMO_RUN_PR)).first();
+  return row ? Response.json({accepted: true}) : Response.json({}, {status: 409});
+}
+
+
+export const demoBrowserScript = `
+  const refresh = async () => {
+    try {
+      const response = await fetch(location.pathname, {cache: "no-store"});
+      if (!response.ok) return;
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      document.querySelector("main").replaceChildren(...page.querySelector("main").childNodes);
+    } catch {
+      // Keep the last observed state if a refresh fails.
+    } finally {
+      setTimeout(refresh, 1000);
+    }
+  };
+  document.addEventListener("click", async event => {
+    if (event.target.id !== "stop-run" || event.target.disabled) return;
+    event.target.disabled = true;
+    try {
+      const response = await fetch("/operator/stop", {method: "POST"});
+      if (!response.ok) document.querySelector("#operator-status").textContent = "Stop denied";
+    } catch {
+      document.querySelector("#operator-status").textContent = "Stop request failed";
+    }
+  });
+  setTimeout(refresh, 1000);
+`;

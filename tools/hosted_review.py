@@ -22,7 +22,7 @@ from review_agent.retrieval import SECRET, Corpus, retrieve
 from review_agent.snapshot import freeze
 
 
-def send(path, packet, outbound=None):
+def send(path, packet, outbound=None, *, timeout=30):
     body = canonical(packet)
     signature = hmac.new(
         os.environ["ACTIONS_COORDINATOR_SECRET"].encode(), body, hashlib.sha256
@@ -36,7 +36,7 @@ def send(path, packet, outbound=None):
             "X-Coordinator-Signature": "sha256=" + signature,
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         if outbound is not None:
             for name, content in (("url", request.full_url.encode()), ("body", body)):
                 outbound.append(
@@ -92,7 +92,7 @@ def independent_ci_control(repo):
     return {"record": record, "signature": signature}
 
 
-def review(intake, outbound):
+def review(intake, outbound, progress=None):
     repo = Path.cwd()
     snapshot = freeze(
         repo,
@@ -111,7 +111,7 @@ def review(intake, outbound):
         "coverage_gap_count": len(corpus.gaps),
     }
     try:
-        adapter = Adapter("live", outbound=outbound)
+        adapter = Adapter("live", outbound=outbound, observe=progress)
     except Blocked:
         return result | {"status": "partial", "reason": "provider_preflight_missing"}
     source = intake.get("imported_source")
@@ -185,6 +185,8 @@ def review(intake, outbound):
     facts = boolean_commitment_facts(snapshot, corpus, context, repo)
     light = route_review(snapshot, corpus, context, adapter, verified_facts=facts)
     result.update({"route": light["action"], "light": light, "provider_attempts": adapter.records})
+    if progress is not None:
+        progress(adapter.records, decision=light["action"])
     if light["action"] == "investigate":
         investigation = investigate(corpus, light, adapter)
         return result | {
@@ -226,10 +228,45 @@ def main():
         {"refs": [{key: entry[key] for key in ("ref", "sha256", "sent")} for entry in outbound]},
     )
     outbound.audit = audit
+    progress = None
+    if intake.get("demo_monitoring") is True:
+        decision_observed = None
+
+        def progress(records, *, step="Reviewing changes", decision=None):
+            nonlocal decision_observed
+            if decision in {
+                "ask_author",
+                "investigate",
+                "confirmed_conflict",
+                "resolved",
+                "review_complete",
+            }:
+                decision_observed = decision
+            calls = []
+            for record in records:
+                neurons = (record.get("provider_usage") or {}).get("neurons")
+                calls.append(
+                    {
+                        "role": record["role"],
+                        "status": record.get("status", "started"),
+                        "neurons": neurons if type(neurons) in (int, float) else None,
+                    }
+                )
+            packet = binding | {"step": step, "calls": calls}
+            if decision_observed is not None:
+                packet["decision"] = decision_observed
+            try:
+                send("demo-progress", packet, timeout=3)
+            except (OSError, ValueError):
+                print("Demo progress temporarily unavailable.")
+
+        progress([], step="Inspecting frozen PR")
     try:
-        result = review(intake, outbound)
+        result = review(intake, outbound, progress)
     except Exception as exc:
         result = {"status": "partial", "reason": type(exc).__name__}
+    if progress is not None:
+        progress(result.get("provider_attempts", []), step="Receipt prepared")
     safe_result = minimize_payload(result)
     audit.record(
         "hosted_review_finished",

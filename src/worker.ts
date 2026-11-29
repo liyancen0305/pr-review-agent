@@ -1,4 +1,5 @@
 /** Authenticated intake and an explicitly enabled, read-only run view. */
+import {demoBrowserScript, demoFixture, saveDemoProgress} from "./demo_view";
 import {dispatchReview} from "./github_dispatch";
 
 export interface Statement {
@@ -17,6 +18,7 @@ export interface Env {
   PUBLIC_RUN_REPOSITORY_IDS?: string;
   PUBLIC_RUN_SNAPSHOT_IDS?: string;
   STOP_TOKEN?: string;
+  DEMO_RUN_PR?: string;
   REVIEW_QUEUE?: {send(message: {delivery_id: string}): Promise<void>};
   REVIEW_COORDINATOR?: {fetch(request: Request): Promise<Response>};
   GITHUB_APP_ID?: string;
@@ -166,13 +168,14 @@ const escapeHtml = (value: unknown) => String(value).replace(/[&<>"']/g, charact
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[character]!));
 
-function page(title: string, body: string): Response {
+function page(title: string, body: string, live = false): Response {
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main>${live ? '<script src="/demo-monitor.js" defer></script>' : ""}</body></html>`,
     {headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" +
+        (live ? "; script-src 'self'; connect-src 'self'" : ""),
       "X-Content-Type-Options": "nosniff",
     }},
   );
@@ -203,9 +206,13 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   if (pathname === "/operator/resume") return controlRequest(request, env, false);
   if (pathname === "/coordinator/claim" || pathname === "/coordinator/receipt" ||
       pathname === "/coordinator/source" || pathname === "/coordinator/stop-probe" ||
-      pathname === "/coordinator/author-write")
+      pathname === "/coordinator/author-write" || pathname === "/coordinator/demo-progress")
     return coordinatorRequest(request, env, pathname);
   if (request.method !== "GET") return json({error: "not found"}, 404);
+  if (pathname === "/demo-monitor.js" && env.DEMO_RUN_PR)
+    return new Response(demoBrowserScript, {headers: {
+      "Content-Type": "text/javascript; charset=utf-8", "X-Content-Type-Options": "nosniff",
+    }});
   if (pathname === "/") return page("PR Review Agent", "<h1>PR Review Agent</h1><p>Open a run link to see its intake status.</p>");
   const match = /^\/runs\/([a-f0-9]{64})$/.exec(pathname);
   if (!match) return json({error: "not found"}, 404);
@@ -219,8 +226,13 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
   }
   catch { return json({error: "not found"}, 404); }
   if (!Array.isArray(publicRepositories) || !publicRepositories.length) return json({error: "not found"}, 404);
-  if (publicSnapshots !== null && (!Array.isArray(publicSnapshots) || !publicSnapshots.includes(match[1])))
-    return json({error: "not found"}, 404);
+  if (publicSnapshots !== null && (!Array.isArray(publicSnapshots) || !publicSnapshots.includes(match[1]))) {
+    if (!env.DEMO_RUN_PR) return json({error: "not found"}, 404);
+    const fixture = await env.DB.prepare("SELECT repository_id,pr FROM snapshots WHERE snapshot_id=?")
+      .bind(match[1]).first<{repository_id: number, pr: number}>();
+    if (!fixture || !demoFixture(env, fixture.repository_id, fixture.pr))
+      return json({error: "not found"}, 404);
+  }
   const summary = await env.DB.prepare(
     "SELECT s.repository_id,s.pr,s.head,s.base,d.received_at,o.status AS dispatch_status," +
     "coalesce(v.run_id,h.run_id) AS run_id,coalesce(v.state,json_extract(h.receipt,'$.receipt.result.status')) AS state," +
@@ -235,6 +247,9 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
     "WHERE s.snapshot_id=? ORDER BY v.version_no DESC LIMIT 1",
   ).bind(match[1]).first<IntakeSummary>();
   if (!summary || !publicRepositories.includes(summary.repository_id)) return json({error: "not found"}, 404);
+
+  if (demoFixture(env, summary.repository_id, summary.pr))
+    return demoRunPage(env, summary, match[1]);
 
   const fields = [
     ["Version", match[1]], ["Head", summary.head], ["Base", summary.base],
@@ -251,6 +266,35 @@ export async function fetchWorker(request: Request, env: Env): Promise<Response>
     .map(version => `<li><a href="/runs/${version}">${version}</a></li>`).join("");
   const history = links ? `<h2>Other versions</h2><ul>${links}</ul>` : "";
   return page("Review intake", `<h1>Pull request #${escapeHtml(summary.pr)}</h1><dl>${fields}</dl>${history}`);
+}
+
+async function demoRunPage(env: Env, summary: IntakeSummary, snapshot: string) {
+  const progress = summary.run_id ? await env.DB.prepare(
+    "SELECT progress FROM demo_run_progress WHERE run_id=?",
+  ).bind(summary.run_id).first<{progress: string}>() : null;
+  const current = progress && JSON.parse(progress.progress) as {
+    step: string, calls: {role: string, status: string, neurons: number | null}[], decision?: string,
+  };
+  const probe = await env.DB.prepare(
+    "SELECT p.run_id,p.start_epoch,c.stop_epoch,c.stopped,json_extract(p.receipt,'$.process_exit') AS exit " +
+    "FROM hosted_stop_probes p JOIN deliveries d USING(delivery_id) JOIN control c ON c.singleton=1 " +
+    "WHERE d.snapshot_id=? ORDER BY p.rowid DESC LIMIT 1",
+  ).bind(snapshot).first<{run_id: string, start_epoch: number, stop_epoch: number, stopped: number, exit: number | null}>();
+  const calls = current ? current.calls.map(call =>
+    `<li>${escapeHtml(call.role)} · ${escapeHtml(call.status)} · ${call.neurons ?? "unmeasured"}</li>`).join("") : "";
+  const metered = current ? current.calls.flatMap(call => call.neurons === null ? [] : [call.neurons]) : [];
+  const step = summary.state ?? (summary.dispatch_status === "consumed" ? "Review receipt accepted" :
+    current?.step ?? "Waiting for coordinator");
+  const audit = probe ? `<section><h2>Stop audit</h2><p>Run ${escapeHtml(probe.run_id)}</p><p>${
+    probe.exit !== null ? `Cancellation confirmed · container absent · exit ${probe.exit}` :
+      probe.stopped ? `Stop epoch ${probe.stop_epoch} · waiting for cancellation receipt` :
+        `Sandbox active · start epoch ${probe.start_epoch}`}</p>${
+    probe.exit === null && !probe.stopped ? '<button id="stop-run">Stop</button><p id="operator-status"></p>' : ""}</section>` : "";
+  return page("Live review", `<h1>Live review · PR #${summary.pr}</h1>
+    <p>Run ${escapeHtml(summary.run_id ?? "pending")} · head ${escapeHtml(summary.head.slice(0, 12))}</p>
+    <h2>${escapeHtml(step)}</h2><p>Decision ${escapeHtml(current?.decision ?? "pending")}</p>
+    <p>Recorded cost ${metered.length ? metered.reduce((a, b) => a + b, 0).toFixed(2) + " Neurons" : "unmeasured"}
+    · ${metered.length}/${current?.calls.length ?? 0} metered calls</p><h2>Tool calls</h2><ol>${calls}</ol>${audit}`, true);
 }
 
 async function coordinatorRequest(request: Request, env: Env, pathname: string) {
@@ -275,6 +319,8 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
     return json({error: "invalid run"}, 400);
   const delivery = data.delivery_id;
   const run = data.run_id;
+  if (pathname.endsWith("/demo-progress"))
+    return saveDemoProgress(env, data, run, delivery, repository, installation);
   if (pathname.endsWith("/author-write")) {
     const latest = "NOT EXISTS(SELECT 1 FROM deliveries newer WHERE newer.repository_id=d.repository_id " +
       "AND newer.pr=d.pr AND newer.rowid>d.rowid)";
@@ -373,7 +419,9 @@ async function coordinatorRequest(request: Request, env: Env, pathname: string) 
       `SELECT ${columns},'utf-8' AS encoding FROM hosted_sources WHERE delivery_id=? UNION ALL ` +
       `SELECT ${columns},encoding FROM hosted_material WHERE delivery_id=?`,
     ).bind(delivery, delivery).first();
-    return Response.json(source ? {...snapshot, imported_source: source} : snapshot,
+    const monitoring = snapshot && demoFixture(env, repository, Number(snapshot.pr))
+      ? {demo_monitoring: true} : {};
+    return Response.json({...snapshot, ...monitoring, ...(source ? {imported_source: source} : {})},
       {headers: {"Cache-Control": "no-store"}});
   }
   if (!object(data.receipt) || typeof data.receipt.snapshot_id !== "string")

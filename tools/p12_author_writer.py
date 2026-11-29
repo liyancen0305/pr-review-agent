@@ -12,6 +12,7 @@ import urllib.request
 
 from review_agent.common import canonical, digest
 from review_agent.delivery import prepare_result
+from tools.demo_format import publish_format
 from tools.hosted_review import send
 from tools.p05_fixture.writer import ACTOR, REPO, installation_token, request, require
 
@@ -168,9 +169,11 @@ def main():
     path = f"/repos/{REPO}/pulls/{PR}/reviews"
     payload = {"body": body, "commit_id": record["head"], "event": "COMMENT"}
     envelope = binding | {"payload_digest": digest(payload)}
-    token = installation_token(
-        os.environ["APP_PRIVATE_KEY"], permissions={"pull_requests": "write"}
-    )
+    demo_format = os.environ.get("DEMO_FORMAT") == "true"
+    permissions = {"pull_requests": "write"}
+    if demo_format:
+        permissions["contents"] = "write"
+    token = installation_token(os.environ["APP_PRIVATE_KEY"], permissions=permissions)
     try:
         found = [
             review
@@ -215,6 +218,9 @@ def main():
         accepted = send("author-write", envelope | {"action": "observe", "review_id": review["id"]})
         require(accepted["github_review_id"] == review["id"], "author observation receipt mismatch")
         print(f"Verified author review {review['html_url']}")
+        if demo_format:
+            current_pr(token, record)
+            publish_format(record, binding, token, BRANCH)
     finally:
         try:
             request("/installation/token", token, method="DELETE")

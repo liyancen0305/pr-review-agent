@@ -112,19 +112,35 @@ def verify_receipt(row):
     return json.loads(raw)
 
 
-def main_demo(checkout):
+def main_demo(checkout, *, visual=False, on_snapshot=None):
     if cli("git", "-C", str(checkout), "branch", "--show-current") != BRANCH:
         raise ValueError("use the dedicated author fixture checkout")
     if cli("git", "-C", str(checkout), "status", "--porcelain"):
         raise ValueError("fixture checkout must be clean")
+    if visual:
+        from tools.demo_format import BEFORE, PATH
+
+        (checkout / PATH).write_bytes(BEFORE)
+        cli("git", "-C", str(checkout), "add", "--", PATH)
     cli("git", "-C", str(checkout), "commit", "--allow-empty", "-m", "Run live author demo")
     head = cli("git", "-C", str(checkout), "rev-parse", "HEAD")
     print(f"Push fixture PR #2 at {head[:12]}", flush=True)
     cli("git", "-C", str(checkout), "push", "origin", BRANCH)
 
+    if on_snapshot is not None:
+        snapshots = wait(
+            lambda: query(
+                "SELECT s.snapshot_id FROM deliveries d JOIN snapshots s USING(snapshot_id) "
+                "WHERE d.pr=2 AND s.head=? ORDER BY d.rowid LIMIT 1",
+                [head],
+            )
+        )
+        on_snapshot(snapshots[0]["snapshot_id"])
+
     def hosted():
         rows = query(
-            "SELECT d.delivery_id,h.run_id,h.receipt,h.receipt_digest,h.receipt_signature "
+            "SELECT d.delivery_id,s.snapshot_id,h.run_id,h.receipt,h.receipt_digest,"
+            "h.receipt_signature "
             "FROM deliveries d JOIN snapshots s USING(snapshot_id) "
             "JOIN hosted_reviews h USING(delivery_id) "
             "WHERE d.pr=2 AND s.head=? AND h.receipt IS NOT NULL",
@@ -165,7 +181,10 @@ def main_demo(checkout):
     if not proof["verified"] or proof["head"] != head:
         raise ValueError("protected runner did not verify this head")
     print("Protected tests observed both independent persistence regressions.", flush=True)
-    writer = dispatch("p12-author.yml", REPO, {"delivery_id": row["delivery_id"], "receipt": raw})
+    fields = {"delivery_id": row["delivery_id"], "receipt": raw}
+    if visual:
+        fields["demo_format"] = True
+    writer = dispatch("p12-author.yml", REPO, fields)
     success(REPO, writer)
     reviews = json.loads(cli("gh", "api", f"repos/{REPO}/pulls/2/reviews"))
     (review,) = [
@@ -176,9 +195,28 @@ def main_demo(checkout):
     if len(re.findall(r"^- \*\*high\*\*", review["body"], re.MULTILINE)) != 2:
         raise ValueError("the author review did not deliver both findings")
     print(f"Two findings and executed test: {review['html_url']}", flush=True)
-    print("Earlier verified formatting commit: 956be071c067", flush=True)
+    format_commit = None
+    if visual:
+        from tools.demo_format import MESSAGE, PATH
+
+        pr = json.loads(cli("gh", "api", f"repos/{REPO}/pulls/2"))
+        oid = pr["head"]["sha"]
+        commit = json.loads(cli("gh", "api", f"repos/{REPO}/commits/{oid}"))
+        if (
+            commit["author"]["login"] != "pr-review-agent-liyancen[bot]"
+            or [p["sha"] for p in commit["parents"]] != [head]
+            or [f["filename"] for f in commit["files"]] != [PATH]
+            or commit["commit"]["message"] != MESSAGE
+        ):
+            raise ValueError("same-PR formatting commit did not match the demo run")
+        format_commit = commit["html_url"]
+    else:
+        print("Earlier verified formatting commit: 956be071c067", flush=True)
     return {
         "head": head,
+        "snapshot": row["snapshot_id"],
+        "delivery": row["delivery_id"],
+        "format_commit": format_commit,
         "hosted_run": row["run_id"],
         "control_run": control,
         "writer_run": writer,

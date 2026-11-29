@@ -17,7 +17,7 @@ class SQLiteStatement implements Statement {
 class SQLite {
   constructor(public path: string) {
     execFileSync("python3", ["-c", "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(sys.stdin.read())", path],
-      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
+      {input: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014", "0015"].map(number => readFileSync(`migrations/${number}.sql`, "utf8")).join("\n")});
   }
   prepare(sql: string) { return new SQLiteStatement(sql, this); }
   execute(statements: SQLiteStatement[]) {
@@ -353,5 +353,42 @@ test("hosted coordinator claims once and stores a snapshot-bound signed receipt 
     assert.equal((await call("stop-probe", {...stopPacket, stop_epoch: 2})).status, 409);
     assert.equal((await call("stop-probe", stopPacket)).status, 200);
     assert.equal((await fetchWorker(new Request("https://local/runs/" + snapshot_id), env)).status, 404);
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test("demo monitoring admits only signed, scoped and minimized updates", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "demo-monitor-"));
+  try {
+    const DB = new SQLite(join(dir, "state.sqlite"));
+    const env = {DB, GITHUB_WEBHOOK_SECRET: "local-test-only", INSTALLATION_REPOSITORIES: '{"10":[20]}',
+      ACTIONS_COORDINATOR_SECRET: "coordinator-test", ACTIONS_REPOSITORY_ID: "20",
+      ACTIONS_INSTALLATION_ID: "10", PUBLIC_RUN_REPOSITORY_IDS: "[20]",
+      PUBLIC_RUN_SNAPSHOT_IDS: "[]", DEMO_RUN_PR: "1", STOP_TOKEN: "stop-test"};
+    const {snapshot_id} = await (await send(env, fixture())).json() as {snapshot_id: string};
+    const call = async (endpoint: string, fields: Record<string, unknown>, signed = true) => {
+      const bytes = new TextEncoder().encode(JSON.stringify({delivery_id: "delivery-1", run_id: "123-1", ...fields}));
+      return fetchWorker(new Request("https://local/coordinator/" + endpoint, {method: "POST", body: bytes,
+        headers: {"x-coordinator-signature": signed ? await signature(env.ACTIONS_COORDINATOR_SECRET, bytes) : "bad"}}), env);
+    };
+    assert.equal((await (await call("claim", {})).json() as {demo_monitoring: boolean}).demo_monitoring, true);
+    const progress = {step: "Reviewing changes", decision: "ask_author",
+      calls: [{role: "light", status: "success", neurons: 12.25, content: "private"}]};
+    assert.equal((await call("demo-progress", progress, false)).status, 401);
+    assert.equal((await call("demo-progress", {...progress, run_id: "998-1"})).status, 409);
+    assert.equal((await call("demo-progress", {...progress, decision: "<script>"})).status, 400);
+    assert.equal((await call("demo-progress", progress)).status, 200);
+    const view = () => fetchWorker(new Request("https://local/runs/" + snapshot_id), env);
+    const page = await (await view()).text();
+    assert.match(page, /12.25 Neurons/);
+    assert.doesNotMatch(page, /private|Create and update/);
+    assert.equal((await call("stop-probe", {action: "start"})).status, 200);
+    assert.match(await (await view()).text(), /Sandbox active/);
+    assert.equal((await fetchWorker(new Request("https://local/operator/stop", {method: "POST"}), env)).status, 401);
+    assert.equal((await fetchWorker(new Request("https://local/operator/stop", {method: "POST",
+      headers: {authorization: "Bearer stop-test"}}), env)).status, 200);
+    assert.equal((await call("demo-progress", progress)).status, 409);
+    assert.equal((await call("stop-probe", {action: "finish", start_epoch: 0, stop_epoch: 1,
+      cancelled: true, container_absent: true, process_exit: 137})).status, 200);
+    assert.match(await (await view()).text(), /Cancellation confirmed · container absent · exit 137/);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
