@@ -103,6 +103,7 @@ permit cannot be reused. The hosted coordinator supports authenticated Stop, and
 the signed cancellation audit for the remote sandbox.
 
 ## Intended workflow and trust boundaries
+![PR notification workflow: GitHub webhook to Cloudflare Worker, D1 and Queues, then GitHub Actions](docs/pr-review-workflow.png)
 
 These diagrams describe the target architecture; the local pilot, signed intake
 and frozen Git snapshots are implemented. Later stage gates verify the remaining components.
